@@ -15,12 +15,12 @@ internal static class AccountEndpoints
                 .ReportApiVersions()
                 .Build();
 
-            app.MapODataMetadata("odata/Accounts/$metadata", AccountODataModel.GetModel())
+            app.MapODataMetadata("api/core/odata/Accounts/$metadata", AccountODataModel.GetModel())
                 .WithApiVersionSet(versionSet)
                 .MapToApiVersion(new ApiVersion(1, 0))
                 .WithSummary("Get OData metadata");
 
-            app.MapGet("/odata/Accounts", (
+            app.MapGet("/api/core/odata/Accounts", (
                 IAccountService accountService,
                 ClaimsPrincipal user) =>
             {

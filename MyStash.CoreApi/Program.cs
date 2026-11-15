@@ -77,7 +77,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi().AllowAnonymous();
 }
 
-app.MapGet("/api/products", (ClaimsPrincipal user) =>
+app.MapGet("/api/core/products", (ClaimsPrincipal user) =>
 {
     return Results.Ok(new[]
     {
@@ -91,7 +91,7 @@ var summaries = new[]
     "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
 };
 
-app.MapGet("/weatherforecast", () =>
+app.MapGet("/api/core/weatherforecast", () =>
 {
     var forecast = Enumerable.Range(1, 5).Select(index =>
         new WeatherForecast

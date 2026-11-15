@@ -19,7 +19,7 @@ internal static class CatalogEndpoints
 
                 var client = clientFactory.CreateClient("CoreApiClient");
 
-                using var request = new HttpRequestMessage(HttpMethod.Get, "/api/products");
+                using var request = new HttpRequestMessage(HttpMethod.Get, "/api/core/products");
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
                 using var response = await client.SendAsync(request, httpContext.RequestAborted);
 

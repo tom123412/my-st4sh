@@ -22,7 +22,7 @@ internal static class TransactionEndpoints
 
                 using var request = new HttpRequestMessage(
                     HttpMethod.Get,
-                    $"/odata/Transactions?api-version=1.0&$filter={filter}&$orderby=Date%20desc");
+                    $"/api/core/odata/Transactions?api-version=1.0&$filter={filter}&$orderby=Date%20desc");
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
                 using var response = await client.SendAsync(request, httpContext.RequestAborted);
 

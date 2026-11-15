@@ -1,16 +1,16 @@
 @MyStash.CoreApi_HostAddress = http://localhost:5054
 
-GET {{MyStash.CoreApi_HostAddress}}/weatherforecast/
+GET {{MyStash.CoreApi_HostAddress}}/api/core/weatherforecast/
 Accept: application/json
 
 ###
 
 ### Get transactions with OData filtering
-GET {{MyStash.CoreApi_HostAddress}}/odata/Transactions?api-version=1.0&$filter=Amount gt 100&$orderby=Date desc&$top=25&$count=true
+GET {{MyStash.CoreApi_HostAddress}}/api/core/odata/Transactions?api-version=1.0&$filter=Amount gt 100&$orderby=Date desc&$top=25&$count=true
 Accept: application/json
 
 ### Create a transaction (use an account and active category linked to your email)
-POST {{MyStash.CoreApi_HostAddress}}/odata/Transactions?api-version=1.0
+POST {{MyStash.CoreApi_HostAddress}}/api/core/odata/Transactions?api-version=1.0
 Content-Type: application/json
 
 {
@@ -22,22 +22,22 @@ Content-Type: application/json
 }
 
 ### Get a transaction by ID
-GET {{MyStash.CoreApi_HostAddress}}/odata/Transactions(1)?api-version=1.0
+GET {{MyStash.CoreApi_HostAddress}}/api/core/odata/Transactions(1)?api-version=1.0
 Accept: application/json
 
 ### Delete a transaction by ID
-DELETE {{MyStash.CoreApi_HostAddress}}/odata/Transactions(1)?api-version=1.0
+DELETE {{MyStash.CoreApi_HostAddress}}/api/core/odata/Transactions(1)?api-version=1.0
 
 ### Get accounts with OData filtering
-GET {{MyStash.CoreApi_HostAddress}}/odata/Accounts?api-version=1.0&$filter=IsActive eq true&$orderby=Name&$top=25&$count=true
+GET {{MyStash.CoreApi_HostAddress}}/api/core/odata/Accounts?api-version=1.0&$filter=IsActive eq true&$orderby=Name&$top=25&$count=true
 Accept: application/json
 
 ### Get transaction OData metadata
-GET {{MyStash.CoreApi_HostAddress}}/odata/Transactions/$metadata?api-version=1.0
+GET {{MyStash.CoreApi_HostAddress}}/api/core/odata/Transactions/$metadata?api-version=1.0
 Accept: application/xml
 
 ### Get account OData metadata
-GET {{MyStash.CoreApi_HostAddress}}/odata/Accounts/$metadata?api-version=1.0
+GET {{MyStash.CoreApi_HostAddress}}/api/core/odata/Accounts/$metadata?api-version=1.0
 Accept: application/xml
 
 ###

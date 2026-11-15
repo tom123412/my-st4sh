@@ -16,12 +16,12 @@ internal static class TransactionEndpoints
                 .ReportApiVersions()
                 .Build();
 
-            app.MapODataMetadata("odata/Transactions/$metadata", TransactionODataModel.GetModel())
+            app.MapODataMetadata("api/core/odata/Transactions/$metadata", TransactionODataModel.GetModel())
                 .WithApiVersionSet(versionSet)
                 .MapToApiVersion(new ApiVersion(1, 0))
                 .WithSummary("Get OData metadata");
 
-            app.MapGet("/odata/Transactions", (
+            app.MapGet("/api/core/odata/Transactions", (
                 ITransactionService transactionService,
                 ClaimsPrincipal user,
                 CancellationToken cancellationToken) =>
@@ -48,7 +48,7 @@ internal static class TransactionEndpoints
             .Produces<IQueryable<TransactionResponse>>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status403Forbidden);
 
-            app.MapGet("/odata/Transactions({id:int})", async Task<Results<
+            app.MapGet("/api/core/odata/Transactions({id:int})", async Task<Results<
                 Ok<TransactionResponse>,
                 NotFound>> (
                 int id,
@@ -75,7 +75,7 @@ internal static class TransactionEndpoints
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status403Forbidden);
 
-            app.MapDelete("/odata/Transactions({id:int})", async Task<Results<
+            app.MapDelete("/api/core/odata/Transactions({id:int})", async Task<Results<
                 NoContent,
                 NotFound>> (
                 int id,
@@ -102,7 +102,7 @@ internal static class TransactionEndpoints
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status403Forbidden);
 
-            app.MapPost("/odata/Transactions", async Task<Results<
+            app.MapPost("/api/core/odata/Transactions", async Task<Results<
                 Created<TransactionResponse>,
                 NotFound>> (
                 CreateTransactionRequest request,
@@ -117,7 +117,7 @@ internal static class TransactionEndpoints
                 return transaction is null
                     ? TypedResults.NotFound()
                     : TypedResults.Created(
-                        $"/odata/Transactions({transaction.Id})",
+                        $"/api/core/odata/Transactions({transaction.Id})",
                         transaction);
             })
             .RequireAuthorization(policy => policy.RequireAssertion(context =>
