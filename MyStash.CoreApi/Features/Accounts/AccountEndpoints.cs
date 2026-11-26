@@ -1,6 +1,6 @@
+using System.Security.Claims;
 using Asp.Versioning;
 using Microsoft.AspNetCore.OData;
-using System.Security.Claims;
 
 namespace MyStash.CoreApi.Features.Accounts;
 

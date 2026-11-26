@@ -21,11 +21,11 @@
       "integrity": "sha256:8c0de46939b61958041700ee89e3493f3b2e4131a06dc46b4d9423427d06e5f6"
     },
     "ghcr.io/dnegstad/devcontainer-dev-certs/devcontainer-dev-certs:1": {
-      "version": "1.4.3",
-      "resolved": "ghcr.io/dnegstad/devcontainer-dev-certs/devcontainer-dev-certs@sha256:10e8f970dfa6aa7129401f3c7f00bb565a77adbf9e18ed7df9be05b5965479ce",
-      "integrity": "sha256:10e8f970dfa6aa7129401f3c7f00bb565a77adbf9e18ed7df9be05b5965479ce"
+      "version": "1.4.4",
+      "resolved": "ghcr.io/dnegstad/devcontainer-dev-certs/devcontainer-dev-certs@sha256:641477ba271f92049af7c2494a32de0f38b89a5219546951329c1fcc318465ab",
+      "integrity": "sha256:641477ba271f92049af7c2494a32de0f38b89a5219546951329c1fcc318465ab"
     },
-    "ghcr.io/microsoft/aspire-devcontainer-feature/aspire:3": {
+    "ghcr.io/microsoft/aspire-devcontainer-feature/aspire:latest": {
       "version": "3.1.0",
       "resolved": "ghcr.io/microsoft/aspire-devcontainer-feature/aspire@sha256:37d8d2210dde60108de6cd03a61c6ec6fff0b5b1a5162dfe060084e8d5d5d457",
       "integrity": "sha256:37d8d2210dde60108de6cd03a61c6ec6fff0b5b1a5162dfe060084e8d5d5d457"

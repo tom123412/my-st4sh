@@ -73,7 +73,7 @@ var azureSql = builder.AddAzureSqlServer("azuresql")
 
 var appDb = azureSql.AddDatabase("appdb");
 
-var coreApi = builder.AddProject<Projects.MyStash_CoreApi>("coreapi")
+var coreApi = builder.AddDotnetProject("coreapi", "../MyStash.CoreApi/MyStash.CoreApi.csproj")
     .WithReference(appDb)
     .WithEnvironment("Auth0__Authority", auth0Authority)
     .WithEnvironment("Auth0__Audience", auth0Audience)
@@ -86,7 +86,7 @@ var coreApi = builder.AddProject<Projects.MyStash_CoreApi>("coreapi")
     })
     ;
 
-var blazorBff = builder.AddProject<Projects.MyStash_BlazorBff>("blazor-bff")
+var blazorBff = builder.AddDotnetProject("blazor-bff", "../MyStash.BlazorBff/MyStash.BlazorBff.csproj")
     .WithReference(coreApi)
     .WithEnvironment("Auth0__Authority", auth0Authority)
     .WithEnvironment("Auth0__Audience", auth0Audience)

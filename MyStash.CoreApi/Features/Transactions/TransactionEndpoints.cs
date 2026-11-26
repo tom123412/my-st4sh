@@ -1,7 +1,7 @@
-using Microsoft.AspNetCore.OData;
+using System.Security.Claims;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Http.HttpResults;
-using System.Security.Claims;
+using Microsoft.AspNetCore.OData;
 
 namespace MyStash.CoreApi.Features.Transactions;
 
