@@ -1,12 +1,12 @@
 namespace MyStash.CoreApi.Features.Transactions;
 
-internal class CategoryType
+internal sealed class CategoryType
 {
     public int Id { get; set; }
     public required string Name { get; set; }
 }
 
-internal class Category
+internal sealed class Category
 {
     public int Id { get; set; }
     public required string Name { get; set; }
@@ -15,7 +15,7 @@ internal class Category
     public int CategoryTypeId { get; set; }
 }
 
-internal class Transaction
+internal sealed class Transaction
 {
     public int Id { get; set; }
     public DateTime Date { get; set; }

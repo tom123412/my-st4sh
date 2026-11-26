@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace MyStash.CoreApi.Features.Transactions;
 
 /// <summary>Payload for creating a transaction on an account the user can access.</summary>
-public sealed record CreateTransactionRequest
+internal sealed record CreateTransactionRequest
 {
     public required DateTimeOffset Date { get; init; }
 

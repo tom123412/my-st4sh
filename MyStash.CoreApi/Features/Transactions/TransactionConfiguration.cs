@@ -4,7 +4,7 @@ using MyStash.CoreApi.Features.Accounts;
 
 namespace MyStash.CoreApi.Features.Transactions;
 
-internal class CategoryTypeConfiguration : IEntityTypeConfiguration<CategoryType>
+internal sealed class CategoryTypeConfiguration : IEntityTypeConfiguration<CategoryType>
 {
     void IEntityTypeConfiguration<CategoryType>.Configure(EntityTypeBuilder<CategoryType> builder)
     {
@@ -12,7 +12,7 @@ internal class CategoryTypeConfiguration : IEntityTypeConfiguration<CategoryType
     }
 }
 
-internal class CategoryConfiguration : IEntityTypeConfiguration<Category>
+internal sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
 {
     void IEntityTypeConfiguration<Category>.Configure(EntityTypeBuilder<Category> builder)
     {
@@ -26,7 +26,7 @@ internal class CategoryConfiguration : IEntityTypeConfiguration<Category>
     }
 }
 
-internal class TransactionConfiguration : IEntityTypeConfiguration<Transaction>
+internal sealed class TransactionConfiguration : IEntityTypeConfiguration<Transaction>
 {
     void IEntityTypeConfiguration<Transaction>.Configure(EntityTypeBuilder<Transaction> builder)
     {

@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MyStash.CoreApi.Data;
 
-internal class MyStashDbContext(DbContextOptions<MyStashDbContext> options) : DbContext(options)
+internal sealed class MyStashDbContext(DbContextOptions<MyStashDbContext> options) : DbContext(options)
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

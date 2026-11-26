@@ -1,7 +1,7 @@
 namespace MyStash.CoreApi.Features.Transactions;
 
 /// <summary>Represents a transaction returned by the API.</summary>
-public sealed record TransactionResponse(
+internal sealed record TransactionResponse(
     int Id,
     DateTime Date,
     decimal Amount,

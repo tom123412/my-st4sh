@@ -1,11 +1,11 @@
 namespace MyStash.CoreApi.Features.Accounts;
 
-internal class User
+internal sealed class User
 {
     public int Id { get; set; }
 }
 
-internal class UserEmail
+internal sealed class UserEmail
 {
     public int Id { get; set; }
     public required string Email { get; set; }
@@ -13,7 +13,7 @@ internal class UserEmail
     public int UserId { get; set; }    
 }
 
-internal class Account
+internal sealed class Account
 {
     public int Id { get; set; }
     public required string Name { get; set; }

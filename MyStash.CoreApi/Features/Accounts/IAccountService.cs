@@ -1,6 +1,6 @@
 namespace MyStash.CoreApi.Features.Accounts;
 
-public interface IAccountService
+internal interface IAccountService
 {
     IQueryable<AccountResponse> GetAll(string emailAddress);
 }

@@ -1,6 +1,6 @@
 namespace MyStash.CoreApi.Features.Transactions;
 
-public interface ITransactionService
+internal interface ITransactionService
 {
     IQueryable<TransactionResponse> GetAll(
         string emailAddress,

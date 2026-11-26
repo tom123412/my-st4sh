@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace MyStash.CoreApi.Features.Accounts;
 
-internal class UserConfiguration : IEntityTypeConfiguration<User>
+internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
 {
     void IEntityTypeConfiguration<User>.Configure(EntityTypeBuilder<User> builder)
     {
@@ -11,7 +11,7 @@ internal class UserConfiguration : IEntityTypeConfiguration<User>
     }
 }
 
-internal class UserEmailConfiguration : IEntityTypeConfiguration<UserEmail>
+internal sealed class UserEmailConfiguration : IEntityTypeConfiguration<UserEmail>
 {
     void IEntityTypeConfiguration<UserEmail>.Configure(EntityTypeBuilder<UserEmail> builder)
     {
@@ -26,7 +26,7 @@ internal class UserEmailConfiguration : IEntityTypeConfiguration<UserEmail>
 }
 }
 
-internal class AccountConfiguration : IEntityTypeConfiguration<Account>
+internal sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
 {
     void IEntityTypeConfiguration<Account>.Configure(EntityTypeBuilder<Account> builder)
     {

@@ -11,7 +11,7 @@ using MyStash.CoreApi.Data;
 namespace MyStash.CoreApi.Migrations
 {
     [DbContext(typeof(MyStashDbContext))]
-    partial class MyStashDbContextModelSnapshot : ModelSnapshot
+    internal sealed partial class MyStashDbContextModelSnapshot : ModelSnapshot
     {
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
