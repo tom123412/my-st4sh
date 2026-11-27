@@ -55,15 +55,26 @@ var azureSql = builder.AddAzureSqlServer("azuresql")
 
 var appDb = azureSql.AddDatabase("appdb");
 
+var ghcrEndpoint = builder.AddParameter("ghcr-endpoint", "ghcr.io");
+var githubUsername = builder.AddParameter("github-username");
+#pragma warning disable ASPIRECOMPUTE003 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
+var ghcr = builder.AddContainerRegistry("ghcr", ghcrEndpoint, githubUsername);
+#pragma warning restore ASPIRECOMPUTE003 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
+
+#pragma warning disable ASPIRECOMPUTE003 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
 var coreApi = builder.AddDotnetProject("coreapi", "../MyStash.CoreApi/MyStash.CoreApi.csproj")
+    .WithContainerRegistry(ghcr)
     .WithReference(appDb)
     .WithEnvironment("Auth0__Authority", auth0Authority)
     .WithEnvironment("Auth0__Audience", auth0Audience)
     .WaitFor(appDb)
     .WithExternalHttpEndpoints()
     ;
+#pragma warning restore ASPIRECOMPUTE003 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
 
+#pragma warning disable ASPIRECOMPUTE003 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
 var blazorBff = builder.AddDotnetProject("blazor-bff", "../MyStash.BlazorBff/MyStash.BlazorBff.csproj")
+    .WithContainerRegistry(ghcr)
     .WithReference(coreApi)
     .WithEnvironment("Auth0__Authority", auth0Authority)
     .WithEnvironment("Auth0__Audience", auth0Audience)
@@ -72,6 +83,7 @@ var blazorBff = builder.AddDotnetProject("blazor-bff", "../MyStash.BlazorBff/MyS
     .WaitFor(coreApi)
     .WithExternalHttpEndpoints()
     ;
+#pragma warning restore ASPIRECOMPUTE003 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
 
 var frontendPath = Path.Combine(builder.AppHostDirectory, "../MyStash.Htmx");
 var bffEndpoint = blazorBff.GetEndpoint("http");
