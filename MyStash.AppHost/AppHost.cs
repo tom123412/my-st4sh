@@ -33,25 +33,7 @@ if (builder.ExecutionContext.IsPublishMode)
 #pragma warning restore ASPIREPIPELINES001
 }
 
-builder.AddAzureAppServiceEnvironment("my-stash")
-    .ConfigureInfrastructure(infra =>
-    {
-        var plan = infra.GetProvisionableResources().OfType<AppServicePlan>().Single();
-        plan.Sku = new AppServiceSkuDescription
-        {
-            Name = "F1",
-            Tier = "Free",
-            Capacity = 1,
-        };
-
-        var webSites = infra.GetProvisionableResources().OfType<WebSite>();
-        foreach (var site in webSites)
-        {
-            site.SiteConfig.IsAlwaysOn = false;
-            site.SiteConfig.NumberOfWorkers = 1;
-        }
-    })
-    ;
+builder.AddAzureContainerAppEnvironment("my-stash");
 
 var sqlPassword = builder.AddParameter("sql-password", secret: true);
 var auth0Authority = builder.AddParameter("auth0-authority");
@@ -79,11 +61,6 @@ var coreApi = builder.AddDotnetProject("coreapi", "../MyStash.CoreApi/MyStash.Co
     .WithEnvironment("Auth0__Audience", auth0Audience)
     .WaitFor(appDb)
     .WithExternalHttpEndpoints()
-    .PublishAsAzureAppServiceWebsite((infra, website) =>
-    {
-        website.SiteConfig.IsAlwaysOn = false;
-        website.SiteConfig.NumberOfWorkers = 1;
-    })
     ;
 
 var blazorBff = builder.AddDotnetProject("blazor-bff", "../MyStash.BlazorBff/MyStash.BlazorBff.csproj")
@@ -94,11 +71,6 @@ var blazorBff = builder.AddDotnetProject("blazor-bff", "../MyStash.BlazorBff/MyS
     .WithEnvironment("Auth0__ClientSecret", auth0ClientSecret)
     .WaitFor(coreApi)
     .WithExternalHttpEndpoints()
-    .PublishAsAzureAppServiceWebsite((infra, website) =>
-    {
-        website.SiteConfig.IsAlwaysOn = false;
-        website.SiteConfig.NumberOfWorkers = 1;
-    })
     ;
 
 var frontendPath = Path.Combine(builder.AppHostDirectory, "../MyStash.Htmx");

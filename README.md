@@ -1,39 +1,63 @@
-# Getting started with Aspire and Dev Containers
+# MyStash
 
-Build .NET apps with [Aspire](https://aspire.dev). This repository template provides a ready-to-use development environment for Visual Studio Code Dev Containers and GitHub Codespaces.
+MyStash is an Aspire-based personal finance application. It uses a static HTMX frontend, an ASP.NET Core BFF for Auth0 authentication and server-rendered fragments, a versioned OData Core API, and SQL Server.
 
-## What's included
+## Current status
 
-The container uses an Ubuntu 24.04 base image, with language tooling installed as Dev Container Features:
-
-| Tooling | Purpose |
+| Area | Status |
 | --- | --- |
-| Aspire CLI and VS Code extension | Orchestrate and debug your app's services |
-| Docker-in-Docker | Run containers for databases, caches, and other dependencies |
-| .NET 11 SDK, Aspire workload, `dotnet-ef`, and C# Dev Kit | Develop .NET apps and Aspire projects, including EF Core migrations |
+| Aspire AppHost and service orchestration | Implemented |
+| Local SQL Server container with persistent data | Implemented |
+| EF Core migrations and transaction balance trigger | Implemented |
+| Auth0 Authorization Code login and logout | Implemented |
+| Authenticated BFF-to-Core-API access-token flow | Implemented |
+| Account and transaction OData queries | Implemented |
+| Transaction create, read, and delete operations | Implemented |
+| Static HTMX/Tailwind frontend | Implemented |
+| Six-month transaction view | Implemented |
+| Azure Container Apps, Azure SQL, and Static Web Apps deployment | Configured in the AppHost |
+| Automated test suite | Not currently included |
 
-VS Code includes the Aspire and C# Dev Kit extensions alongside the .NET tooling.
+## Solution layout
 
-## Get started
+- `MyStash.AppHost` - Aspire orchestration, local SQL Server container, and Azure deployment pipeline.
+- `MyStash.CoreApi` - Authenticated EF Core and OData API for accounts and transactions.
+- `MyStash.BlazorBff` - Auth0 web authentication and server endpoints that proxy HTML fragments and access tokens.
+- `MyStash.Htmx` - Static HTMX and Tailwind frontend served locally by the SWA CLI.
+- `MyStash.ServiceDefaults` - Shared Aspire observability and service configuration.
+- `MyStash.slnx` - Solution file.
 
-1. [Create a repository from this template](https://github.com/new?template_name=aspire-devcontainer&template_owner=microsoft).
-2. Open it in GitHub Codespaces, or clone it and select **Dev Containers: Reopen in Container** in VS Code. Local development requires Docker and the [Dev Containers extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers).
-3. Run `aspire new` in the container terminal to choose an app template, or bring your existing services into the repository.
+## Architecture
 
-For more guidance, see:
+```text
+Browser
+  |
+  +--> HTMX static frontend (port 4280)
+          |
+          +--> Blazor BFF
+                  |
+                  +--> Auth0 (Authorization Code flow)
+                  |
+                  +--> Core API (JWT bearer authentication)
+                          |
+                          +--> Azure SQL / SQL Server container
+```
 
-- [Aspire and GitHub Codespaces](https://aspire.dev/get-started/github-codespaces/)
-- [Aspire and Visual Studio Code Dev Containers](https://aspire.dev/get-started/dev-containers/)
+The BFF owns the browser session and forwards an Auth0 access token to the Core API. The Core API resolves the signed-in user's email and restricts account and transaction data to accounts linked to that email.
 
-## Customize your environment
+## Prerequisites
 
-Edit [`.devcontainer/devcontainer.json`](.devcontainer/devcontainer.json) to change language versions, add tooling, or remove features you don't need. Rebuild the container after changing its configuration. The [Dev Container configuration reference](https://containers.dev/implementors/json_reference/) describes the available options.
+- .NET SDK 11
+- Docker for the local SQL Server container
+- Node.js and npm
+- Aspire CLI
+- An Auth0 tenant with:
+  - A Regular Web Application
+  - An API audience
+  - Authorization Code grant enabled
+- Azure CLI and SWA CLI for Azure deployment
 
-The template does not run a language-specific restore command. Install your app's dependencies with its package manager, such as `npm install`, `uv sync`, or `dotnet restore`.
-
-### HTMX frontend
-
-The static HTMX frontend uses Tailwind CSS. Before starting or deploying the Aspire app, install its dependencies once:
+Install frontend dependencies:
 
 ```sh
 cd MyStash.Htmx
@@ -41,70 +65,145 @@ npm install
 cd ..
 ```
 
-Aspire watches and rebuilds the Tailwind stylesheet during local runs, and builds the static frontend into `MyStash.Htmx/dist` during deployment.
-The transactions page at `/transactions` redirects signed-out visitors to log in before loading the signed-in user's activity from the past six months.
+## Configure Auth0
 
-The container configures HTTPS development certificates at startup through Aspire, independent of your app's language:
-
-```sh
-aspire certs trust --non-interactive
-```
-
-Aspire stores these certificates under `~/.aspnet/dev-certs/trust`. The container's remote environment includes this directory in `SSL_CERT_DIR` so OpenSSL-based tools such as `curl` can verify HTTPS endpoints from the container terminal.
-
-Trust inside the container does not automatically make your host browser trust the certificate. Follow the [Dev Containers HTTPS guidance](https://aspire.dev/get-started/dev-containers/) for local browser setup.
-
-## Auth0 authentication
-
-Create an Auth0 API and a Regular Web Application. Use the API's issuer URL and identifier, plus the web application's client ID and secret, as Aspire parameters:
+Create an Auth0 API and Regular Web Application, then set these parameters for the AppHost:
 
 ```sh
+dotnet user-secrets set "Parameters:sql-password" "A-strong-local-password" --project MyStash.AppHost
 dotnet user-secrets set "Parameters:auth0-authority" "https://YOUR_TENANT.auth0.com/" --project MyStash.AppHost
 dotnet user-secrets set "Parameters:auth0-audience" "https://my-stash-api" --project MyStash.AppHost
 dotnet user-secrets set "Parameters:auth0-client-id" "YOUR_CLIENT_ID" --project MyStash.AppHost
 dotnet user-secrets set "Parameters:auth0-client-secret" "YOUR_CLIENT_SECRET" --project MyStash.AppHost
 ```
 
-Aspire passes the authority and audience to both services, and passes the client credentials only to the BFF. The BFF uses ASP.NET Core forwarded-header middleware to honor the proxy's `X-Forwarded-Host` and `X-Forwarded-Proto` values when generating Auth0 redirects. Add the public Codespaces frontend URL with `/api/bff/callback` to the Auth0 web application's **Allowed Callback URLs**, and the public frontend origin to **Allowed Logout URLs**. For port `4280`, the URL format is `https://CODESPACE_NAME-4280.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN`.
+The authority must be an absolute HTTPS URL. The audience must match the identifier configured on the Auth0 API.
 
-Forwarded headers are accepted from known local proxies using ASP.NET Core's default trusted-proxy list; do not clear that list or accept forwarded headers from arbitrary remote clients.
+Add this callback URL to the Auth0 application:
 
-The BFF uses the Authorization Code flow. In Auth0, use a **Regular Web Application** and enable the **Authorization Code** grant. The callback should return a `code` and `state` (including in a form POST); a posted `id_token` indicates an implicit or otherwise mismatched flow.
-
-The BFF uses Auth0 login and a cookie session; it requests an access token for the configured API audience and forwards that token to the Core API. The Core API validates the token. The BFF's `/api/bff/fragments/catalog` and `/api/bff/fragments/transactions` endpoints require an authenticated user, as do the Core API's `/api/core/products`, `/api/core/weatherforecast`, and `/api/core/odata` endpoints. Use an access token for the API audience, not an ID token. The BFF root, `/api/bff/login`, `/api/bff/logout`, development OpenAPI document, and Aspire health endpoints are explicitly anonymous. In Development, the Core API's interactive OpenAPI UI is available at `/swagger` and its document at `/openapi/v1.json`; production deployments do not expose either endpoint.
-
-> [!NOTE]
-> Once you have created your repository from this template please remember to review the included files such as `LICENSE`, `CODE_OF_CONDUCT.md`, `SECURITY.md` and this `README.md` file to ensure they are appropriate for your circumstances.
-
-## CI checks
-
-The [Devcontainer workflow](.github/workflows/devcontainer.yml) runs on pull requests, pushes to `main`, and manual dispatch. Each matrix job generates a temporary test configuration with extra language tools, then starts the devcontainer and runs [smoke checks](.github/scripts/smoke-test.mjs) before and after stopping and reopening it. These test-only tools are not part of the default .NET development container:
-
-| Scenario | AppHost and services |
-| --- | --- |
-| Python and React | TypeScript AppHost, FastAPI, React, and Redis; also compiles a .NET console app |
-| C# and Blazor | C# AppHost, ASP.NET Core API, Blazor, and Redis |
-| TypeScript without .NET SDK | TypeScript AppHost, Express, and React, with the standalone .NET SDK feature omitted |
-
-All jobs check non-root workspace access, tooling, startup certificate trust, Docker-in-Docker, and app endpoints. HTTPS requests verify certificates normally. The SDK-free job checks that `dotnet` is absent from `PATH` before and after running Aspire; Aspire still manages its own bundled .NET components. This is a test-only configuration, not a separate editor preset.
-
-The Redis check uses a non-expiring sentinel value rather than timing-dependent response comparisons. Failures preserve container, AppHost, and resource logs as workflow artifacts. Sample projects stay inside the container. VS Code extensions, debugging, browser rendering, and IDE port forwarding are not covered.
-
-To run the same checks locally with Docker running, first generate the test configuration:
-
-```sh
-node .github/scripts/prepare-config.mjs --output /tmp/aspire-devcontainer-test/devcontainer.json
-npx --yes --package @devcontainers/cli@0.89.0 devcontainer up --workspace-folder . --config /tmp/aspire-devcontainer-test/devcontainer.json --mount-workspace-git-root false --no-lockfile
-npx --yes --package @devcontainers/cli@0.89.0 devcontainer exec --workspace-folder . --config /tmp/aspire-devcontainer-test/devcontainer.json node .github/scripts/smoke-test.mjs
+```text
+https://HOST/api/bff/callback
 ```
 
-The default scenario is `python`; append `csharp` to the smoke command for the C# AppHost. For the SDK-free scenario, generate a temporary configuration with `node .github/scripts/prepare-config.mjs --output /tmp/aspire-no-dotnet/devcontainer.json --without-dotnet`, pass `--config /tmp/aspire-no-dotnet/devcontainer.json` to both CLI commands, and append `typescript-no-dotnet` to the smoke command.
+Add the frontend origin to the application's allowed logout URLs.
 
-To check restart behavior, stop the container identified by the `up` output, then run both commands again. The smoke script stops its Aspire app; the devcontainer remains running for further use.
+For GitHub Codespaces, the local frontend URL format is:
 
-## Code of Conduct
+```text
+https://CODESPACE_NAME-4280.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN
+```
 
-This project has adopted the code of conduct defined by the Contributor Covenant
-to clarify expected behavior in our community.
+The BFF callback route is `/api/bff/callback`.
 
-For more information, see the [.NET Foundation Code of Conduct](https://dotnetfoundation.org/code-of-conduct).
+## Run locally
+
+From the repository root:
+
+```sh
+aspire run --project MyStash.AppHost/MyStash.AppHost.csproj
+```
+
+The AppHost starts:
+
+- SQL Server on local port `14330`
+- The Core API
+- The Blazor BFF
+- The Tailwind watcher
+- The HTMX frontend on port `4280`
+- The Aspire dashboard
+
+Use the Aspire dashboard for resource endpoints and logs.
+
+## Frontend routes
+
+| Route | Description |
+| --- | --- |
+| `/` | Static landing page and navigation |
+| `/transactions` | Authenticated transaction view |
+| `/api/bff/login` | Starts Auth0 login |
+| `/api/bff/logout` | Ends the Auth0 and cookie sessions |
+| `/api/bff/fragments/catalog` | Server-rendered catalog fragment |
+| `/api/bff/fragments/transactions` | Transactions from the past six months |
+
+The `/transactions` page redirects signed-out users to login and returns them to that page after authentication.
+
+## Core API
+
+All Core API data routes require authentication and an email claim.
+
+| Method | Route | Description |
+| --- | --- | --- |
+| `GET` | `/api/core/odata/Accounts` | Query linked accounts |
+| `GET` | `/api/core/odata/Transactions` | Query linked transactions |
+| `GET` | `/api/core/odata/Transactions({id})` | Get one linked transaction |
+| `POST` | `/api/core/odata/Transactions` | Create a transaction |
+| `DELETE` | `/api/core/odata/Transactions({id})` | Delete a linked transaction |
+
+Account and transaction collections support OData metadata, version `1.0`, filtering, sorting, selection, counting, and a maximum top value of `100`. API versioning accepts the `api-version=1.0` query parameter or `X-Api-Version` header.
+
+In Development, interactive API documentation is available at `/scalar`. OpenAPI is also available under `/openapi/v1.json`.
+
+Example `.http` requests are maintained in [MyStash.CoreApi.http](/workspaces/my-st4sh/MyStash.CoreApi/MyStash.CoreApi.http).
+
+## Database
+
+The Core API applies EF Core migrations at startup. The migrations create the account, category, category type, transaction, and user schema, and add a SQL Server trigger that recalculates transaction row indexes and balances for affected accounts after inserts, updates, or deletes.
+
+The local SQL Server container uses a named data volume, so transaction data persists across AppHost restarts.
+
+## Deployment
+
+The AppHost configures an Azure Container Apps environment and Azure deployment steps for:
+
+- The Core API and BFF
+- Azure SQL
+- Azure Static Web Apps for the HTMX frontend
+- Azure Container Registry
+
+Run the Aspire deployment pipeline from the AppHost directory:
+
+```sh
+cd MyStash.AppHost
+aspire deploy
+```
+
+Before deployment, ensure:
+
+- Azure CLI is installed and authenticated
+- Bicep support is available
+- SWA CLI is installed
+- Auth0 and SQL parameters are configured
+- Frontend dependencies are installed
+
+## Development checks
+
+Build the solution:
+
+```sh
+dotnet build MyStash.slnx
+```
+
+Build the frontend assets:
+
+```sh
+cd MyStash.Htmx
+npm run build
+```
+
+There is currently no automated test project or test command in the solution.
+
+## Dev Container and certificates
+
+The repository supports the Aspire Dev Container experience. The container includes Docker-in-Docker and .NET tooling. Trust local HTTPS certificates with:
+
+```sh
+aspire certs trust --non-interactive
+```
+
+The local frontend uses HTTP on port `4280` in the current AppHost configuration.
+
+## Project policies
+
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Security Policy](SECURITY.md)
+- [License](LICENSE)
