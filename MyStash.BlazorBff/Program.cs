@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using MyStash.BlazorBff.Features.Authentication;
-using MyStash.BlazorBff.Features.Catalog;
 using MyStash.BlazorBff.Features.Transactions;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -93,7 +92,6 @@ app
     .AllowAnonymous();
 
 app.MapAuthentication();
-app.MapCatalog();
 app.MapTransactions();
 
 app.UseAuthentication();
