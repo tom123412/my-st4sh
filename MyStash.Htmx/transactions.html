@@ -37,6 +37,13 @@
                 </div>
             </header>
 
+            <section  class="p-3 sm:p-6">
+                <div id="accounts-list" hx-get="/api/bff/fragments/accounts"
+                    hx-trigger="load" hx-swap="innerHTML" class="min-h-32">
+                    <p class="px-4 py-10 text-center text-sm text-slate-500">Loading accounts...</p>
+                </div>
+            </section>
+
             <section aria-label="Recent transactions" class="p-3 sm:p-6">
                 <div id="transactions-list" hx-get="/api/bff/fragments/transactions"
                     hx-trigger="load" hx-swap="innerHTML" class="min-h-32">

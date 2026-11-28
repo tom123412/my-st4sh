@@ -3,10 +3,10 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.OData;
 using Microsoft.EntityFrameworkCore;
-using Scalar.AspNetCore;
 using MyStash.CoreApi.Data;
 using MyStash.CoreApi.Features.Accounts;
 using MyStash.CoreApi.Features.Transactions;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
