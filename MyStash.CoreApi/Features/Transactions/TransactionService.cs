@@ -20,7 +20,7 @@ internal sealed class TransactionService(MyStashDbContext dbContext) : ITransact
                 transaction.Id,
                 transaction.Date,
                 transaction.Amount,
-                transaction.IsExepmt,
+                transaction.IsExempt,
                 transaction.Balance,
                 category.Name,
                 categoryType.Name,
@@ -55,9 +55,9 @@ internal sealed class TransactionService(MyStashDbContext dbContext) : ITransact
 
         var transaction = new Transaction
         {
-            Date = request.Date.UtcDateTime,
+            Date = request.Date,
             Amount = request.Amount,
-            IsExepmt = request.IsExempt,
+            IsExempt = request.IsExempt,
             CategoryId = request.CategoryId,
             AccountId = request.AccountId
         };

@@ -5,7 +5,7 @@ namespace MyStash.CoreApi.Features.Transactions;
 /// <summary>Payload for creating a transaction on an account the user can access.</summary>
 internal sealed record CreateTransactionRequest
 {
-    public required DateTimeOffset Date { get; init; }
+    public required DateOnly Date { get; init; }
 
     [Range(typeof(decimal), "-9999999999999999.99", "9999999999999999.99")]
     public required decimal Amount { get; init; }
