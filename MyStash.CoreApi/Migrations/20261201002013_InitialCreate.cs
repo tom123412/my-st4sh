@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace MyStash.CoreApi.Migrations;
 
 /// <inheritdoc />
-public partial class _20261128043642_InitialCreate : Migration
+public partial class _20261201002013_InitialCreate : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -107,10 +107,8 @@ public partial class _20261128043642_InitialCreate : Migration
                 Date = table.Column<DateOnly>(type: "date", nullable: false),
                 Amount = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
                 IsExempt = table.Column<bool>(type: "bit", nullable: false),
-                Balance = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
                 CategoryId = table.Column<int>(type: "int", nullable: false),
-                AccountId = table.Column<int>(type: "int", nullable: false),
-                RowIndex = table.Column<long>(type: "bigint", nullable: false)
+                AccountId = table.Column<int>(type: "int", nullable: false)
             },
             constraints: table =>
             {

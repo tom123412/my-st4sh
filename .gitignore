@@ -79,3 +79,4 @@ BenchmarkDotNet.Artifacts/
 *.pubxml
 *.publishproj
 *.crt
+MyStash.CoreApi/core.*

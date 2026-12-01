@@ -61,10 +61,13 @@ var githubUsername = builder.AddParameter("github-username");
 var ghcr = builder.AddContainerRegistry("ghcr", ghcrEndpoint, githubUsername);
 #pragma warning restore ASPIRECOMPUTE003 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
 
+var legacyDb = builder.AddParameter("LegacySourceDb", true).AsOptional();
+
 #pragma warning disable ASPIRECOMPUTE003 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
 var coreApi = builder.AddDotnetProject("coreapi", "../MyStash.CoreApi/MyStash.CoreApi.csproj")
     .WithContainerRegistry(ghcr)
     .WithReference(appDb)
+    .WithEnvironment("ConnectionStrings__LegacySourceDb", legacyDb)
     .WithEnvironment("Auth0__Authority", auth0Authority)
     .WithEnvironment("Auth0__Audience", auth0Audience)
     .WaitFor(appDb)

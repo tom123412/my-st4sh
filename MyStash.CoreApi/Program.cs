@@ -50,7 +50,18 @@ builder.Services.AddApiVersioning(options =>
         new HeaderApiVersionReader("X-Api-Version"));
 });
 
-builder.AddSqlServerDbContext<MyStashDbContext>("appdb");
+builder.AddSqlServerDbContext<MyStashDbContext>("appdb", configureDbContextOptions: options =>
+{
+    options
+        .UseAsyncSeeding(async (context, _, cancellationToken) =>
+        {
+            if (!context.Set<User>().Any())
+            {
+                context.Set<User>().Add(new User());
+                await context.SaveChangesAsync(cancellationToken);
+            }
+        });
+});
 builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<ITransactionService, TransactionService>();
 
@@ -60,6 +71,7 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<MyStashDbContext>();
     await db.Database.MigrateAsync();
+    await db.RunMultiTableMigrationAsync(builder.Configuration, app.Logger, app.Lifetime.ApplicationStopping);
 }
 
 app.MapDefaultEndpoints();
@@ -79,3 +91,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.Run();
+
+
+public record TableCopyPlan(string TargetTable, string SourceSelectSql, string[] TargetColumns);
+

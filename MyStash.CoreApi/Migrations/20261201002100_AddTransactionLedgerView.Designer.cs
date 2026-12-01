@@ -12,8 +12,8 @@ using MyStash.CoreApi.Data;
 namespace MyStash.CoreApi.Migrations;
 
 [DbContext(typeof(MyStashDbContext))]
-[Migration("20261128044408_AddUpdateBalanceTrigger")]
-partial class _20261128044408_AddUpdateBalanceTrigger
+[Migration("20261201002100_AddTransactionLedgerView")]
+partial class _20261201002100_AddTransactionLedgerView
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -142,11 +142,6 @@ partial class _20261128044408_AddUpdateBalanceTrigger
                     .HasPrecision(18, 2)
                     .HasColumnType("decimal(18,2)");
 
-                b.Property<decimal>("Balance")
-                    .ValueGeneratedOnAddOrUpdate()
-                    .HasPrecision(18, 2)
-                    .HasColumnType("decimal(18,2)");
-
                 b.Property<int>("CategoryId")
                     .HasColumnType("int");
 
@@ -155,10 +150,6 @@ partial class _20261128044408_AddUpdateBalanceTrigger
 
                 b.Property<bool>("IsExempt")
                     .HasColumnType("bit");
-
-                b.Property<long>("RowIndex")
-                    .ValueGeneratedOnAddOrUpdate()
-                    .HasColumnType("bigint");
 
                 b.HasKey("Id");
 
@@ -172,6 +163,36 @@ partial class _20261128044408_AddUpdateBalanceTrigger
                     });
 
                 b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+            });
+
+        modelBuilder.Entity("MyStash.CoreApi.Features.Transactions.TransactionLedgerEntry", b =>
+            {
+                b.Property<int>("AccountId")
+                    .HasColumnType("int");
+
+                b.Property<decimal>("Amount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<decimal>("Balance")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<int>("CategoryId")
+                    .HasColumnType("int");
+
+                b.Property<DateOnly>("Date")
+                    .HasColumnType("date");
+
+                b.Property<int>("Id")
+                    .HasColumnType("int");
+
+                b.Property<bool>("IsExempt")
+                    .HasColumnType("bit");
+
+                b.ToTable((string)null);
+
+                b.ToView("vw_TransactionLedger", "dbo");
             });
 
         modelBuilder.Entity("MyStash.CoreApi.Features.Accounts.Account", b =>

@@ -32,20 +32,10 @@ internal sealed class TransactionConfiguration : IEntityTypeConfiguration<Transa
     {
         builder.HasKey(p => p.Id);
 
-        builder.ToTable(nameof(Transaction), 
-            table => table.HasTrigger("TR_Transactions_UpdateBalance"));
+        builder.ToTable(nameof(Transaction));
 
         builder.Property(t => t.Amount)
             .HasPrecision(18, 2);
-
-        builder.Property<long>("RowIndex")
-            .ValueGeneratedOnAddOrUpdate()
-            ;
-
-        builder.Property(p => p.Balance)
-            .ValueGeneratedOnAddOrUpdate()
-            .HasPrecision(18, 2);
-            ;
 
         // Enforces the database FK constraint without needing a navigation property
         builder.HasOne<Category>()
@@ -58,5 +48,16 @@ internal sealed class TransactionConfiguration : IEntityTypeConfiguration<Transa
             .WithMany()
             .HasForeignKey(p => p.AccountId)
             .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class TransactionLedgerEntryConfiguration : IEntityTypeConfiguration<TransactionLedgerEntry>
+{
+    void IEntityTypeConfiguration<TransactionLedgerEntry>.Configure(EntityTypeBuilder<TransactionLedgerEntry> builder)
+    {
+        builder.HasNoKey();
+        builder.ToView("vw_TransactionLedger", "dbo");
+        builder.Property(e => e.Amount).HasPrecision(18, 2);
+        builder.Property(e => e.Balance).HasPrecision(18, 2);
     }
 }

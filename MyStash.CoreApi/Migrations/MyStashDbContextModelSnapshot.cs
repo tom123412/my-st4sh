@@ -16,7 +16,7 @@ partial class MyStashDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128044408_AddUpdateBalanceTrigger";
+    public override string LastMigrationId => "20261201002100_AddTransactionLedgerView";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -144,11 +144,6 @@ partial class MyStashDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(18, 2)
                     .HasColumnType("decimal(18,2)");
 
-                b.Property<decimal>("Balance")
-                    .ValueGeneratedOnAddOrUpdate()
-                    .HasPrecision(18, 2)
-                    .HasColumnType("decimal(18,2)");
-
                 b.Property<int>("CategoryId")
                     .HasColumnType("int");
 
@@ -157,10 +152,6 @@ partial class MyStashDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<bool>("IsExempt")
                     .HasColumnType("bit");
-
-                b.Property<long>("RowIndex")
-                    .ValueGeneratedOnAddOrUpdate()
-                    .HasColumnType("bigint");
 
                 b.HasKey("Id");
 
@@ -174,6 +165,36 @@ partial class MyStashDbContextModelSnapshot : ModelSnapshot
                     });
 
                 b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+            });
+
+        modelBuilder.Entity("MyStash.CoreApi.Features.Transactions.TransactionLedgerEntry", b =>
+            {
+                b.Property<int>("AccountId")
+                    .HasColumnType("int");
+
+                b.Property<decimal>("Amount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<decimal>("Balance")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<int>("CategoryId")
+                    .HasColumnType("int");
+
+                b.Property<DateOnly>("Date")
+                    .HasColumnType("date");
+
+                b.Property<int>("Id")
+                    .HasColumnType("int");
+
+                b.Property<bool>("IsExempt")
+                    .HasColumnType("bit");
+
+                b.ToTable((string)null);
+
+                b.ToView("vw_TransactionLedger", "dbo");
             });
 
         modelBuilder.Entity("MyStash.CoreApi.Features.Accounts.Account", b =>

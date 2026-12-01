@@ -21,10 +21,8 @@ internal sealed class Transaction
     public DateOnly Date { get; set; }
     public decimal Amount { get; set; }
     public bool IsExempt { get; set; }
-    public decimal Balance { get; private set; }
-
     public int CategoryId { get; set; }
     public int AccountId { get; set; }
-
-    // private long RowIndex { get; set; }
 }
+
+internal sealed record TransactionLedgerEntry(int Id, DateOnly Date, decimal Amount, bool IsExempt, int CategoryId, int AccountId, decimal Balance);

@@ -73,12 +73,16 @@ internal sealed class TransactionService(MyStashDbContext dbContext) : ITransact
         string emailAddress,
         CancellationToken cancellationToken)
     {
-        var transaction = await GetAccessibleTransactions(emailAddress)
+        var transactionLedger = await GetAccessibleTransactions(emailAddress)
             .Where(item => item.Id == id)
             .SingleOrDefaultAsync(cancellationToken);
 
-        if (transaction is null)
+        if (transactionLedger is null)
             return false;
+
+        var transaction = await dbContext.Set<Transaction>()
+            .Where(item => item.Id == transactionLedger.Id)
+            .SingleAsync(cancellationToken);
 
         dbContext.Set<Transaction>().Remove(transaction);
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -92,10 +96,10 @@ internal sealed class TransactionService(MyStashDbContext dbContext) : ITransact
                 userEmail.UserId == account.UserId && userEmail.Email == emailAddress));
     }
 
-    private IQueryable<Transaction> GetAccessibleTransactions(string emailAddress)
+    private IQueryable<TransactionLedgerEntry> GetAccessibleTransactions(string emailAddress)
     {
         return
-            from transaction in dbContext.Set<Transaction>()
+            from transaction in dbContext.Set<TransactionLedgerEntry>()
             join account in GetAccessibleAccounts(emailAddress)
                 on transaction.AccountId equals account.Id
             select transaction;
