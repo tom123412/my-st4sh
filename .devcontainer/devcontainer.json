@@ -25,6 +25,10 @@
 	},
 	"customizations": {
 		"vscode": {
+			"settings": {
+				"git.autofetch": true,
+				"git.autofetchPeriod": 180
+			},
 			"extensions": [
 				"microsoft-aspire.aspire-vscode",
 				"ms-dotnettools.csdevkit",
