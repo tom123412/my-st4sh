@@ -21,7 +21,7 @@ else
             class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-600/20">
             @foreach (var account in Accounts)
             {
-                <option value="@account.Id">@account.Name</option>
+                <option value="@account.Id" selected="@(account.Id == SelectedAccountId)">@account.Name</option>
             }
         </select>
     </form>
@@ -30,4 +30,7 @@ else
 @code {
     [Parameter, EditorRequired]
     public IReadOnlyList<AccountDto> Accounts { get; set; } = [];
+
+    [Parameter]
+    public int? SelectedAccountId { get; set; }
 }

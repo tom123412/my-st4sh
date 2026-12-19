@@ -36,8 +36,14 @@ internal static class AccountEndpoints
                         statusCode: StatusCodes.Status502BadGateway);
                 }
 
+                var requestedAccountId = httpContext.Request.Query["accountId"].ToString();
+                var selectedAccountId = int.TryParse(requestedAccountId, out var parsedAccountId)
+                    && feed.Value.Any(account => account.Id == parsedAccountId)
+                        ? parsedAccountId
+                        : feed.Value.FirstOrDefault()?.Id;
+
                 return new RazorComponentResult<AccountList>(
-                    new { Accounts = feed.Value });
+                    new { Accounts = feed.Value, SelectedAccountId = selectedAccountId });
             });
 
             return app;

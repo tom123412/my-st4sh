@@ -53,9 +53,48 @@
     </div>
 
     <script>
+        let restoringAccountFromHistory = false;
+
+        const getAccountSelect = () => document.getElementById("account-select");
+
+        const updateAccountUrl = (method = "pushState") => {
+            const accountSelect = getAccountSelect();
+            if (!accountSelect) return;
+
+            const url = new URL(window.location.href);
+            url.searchParams.set("accountId", accountSelect.value);
+            window.history[method]({}, "", url);
+        };
+
+        htmx.on("htmx:afterSwap", event => {
+            if (event.detail.target.id === "accounts-list") {
+                updateAccountUrl("replaceState");
+            }
+        });
+
+        document.addEventListener("change", event => {
+            if (event.target.id === "account-select" && !restoringAccountFromHistory) {
+                updateAccountUrl();
+            }
+        });
+
+        window.addEventListener("popstate", () => {
+            const accountSelect = getAccountSelect();
+            if (!accountSelect) return;
+
+            const accountId = new URL(window.location.href).searchParams.get("accountId");
+            const optionExists = Array.from(accountSelect.options).some(option => option.value === accountId);
+            accountSelect.value = optionExists ? accountId : accountSelect.options[0]?.value;
+            restoringAccountFromHistory = true;
+            accountSelect.dispatchEvent(new Event("change", { bubbles: true }));
+            restoringAccountFromHistory = false;
+            updateAccountUrl("replaceState");
+        });
+
         htmx.on("htmx:response:error", event => {
             if (event.detail.ctx.response.status === 401) {
-                window.location.replace("/api/bff/login?returnUrl=%2Ftransactions");
+                const returnUrl = window.location.pathname + window.location.search;
+                window.location.replace(`/api/bff/login?returnUrl=${encodeURIComponent(returnUrl)}`);
             }
         });
     </script>
