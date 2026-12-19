@@ -1,12 +1,14 @@
 namespace MyStash.CoreApi.Features.Transactions;
 
 /// <summary>Represents a transaction returned by the API.</summary>
-internal sealed record TransactionResponse(
-    int Id,
-    DateOnly Date,
-    decimal Amount,
-    bool IsExempt,
-    decimal Balance,
-    string CategoryName,
-    string CategoryTypeName,
-    int AccountId);
+internal sealed record TransactionResponse
+{
+    public int Id { get; init; }
+    public DateOnly Date { get; init; }
+    public decimal Amount { get; init; }
+    public bool IsExempt { get; init; }
+    public decimal Balance { get; init; }
+    public required string CategoryName { get; init; }
+    public required string CategoryTypeName { get; init; }
+    public int AccountId { get; init; }
+}

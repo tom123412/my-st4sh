@@ -16,15 +16,17 @@ internal sealed class TransactionService(MyStashDbContext dbContext) : ITransact
             from transaction in GetAccessibleTransactions(emailAddress).AsNoTracking()
             join category in dbContext.Set<Category>() on transaction.CategoryId equals category.Id
             join categoryType in dbContext.Set<CategoryType>() on category.CategoryTypeId equals categoryType.Id
-            select new TransactionResponse(
-                transaction.Id,
-                transaction.Date,
-                transaction.Amount,
-                transaction.IsExempt,
-                transaction.Balance,
-                category.Name,
-                categoryType.Name,
-                transaction.AccountId);
+            select new TransactionResponse
+            {
+                Id = transaction.Id,
+                Date = transaction.Date,
+                Amount = transaction.Amount,
+                IsExempt = transaction.IsExempt,
+                Balance = transaction.Balance,
+                CategoryName = category.Name,
+                CategoryTypeName = categoryType.Name,
+                AccountId = transaction.AccountId
+            };
     }
 
     public Task<TransactionResponse?> GetByIdAsync(

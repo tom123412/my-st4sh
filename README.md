@@ -57,12 +57,10 @@ The BFF owns the browser session and forwards an Auth0 access token to the Core 
   - Authorization Code grant enabled
 - Azure CLI and SWA CLI for Azure deployment
 
-Install frontend dependencies:
+Install frontend dependencies (the Dev Container does this automatically when it is created):
 
 ```sh
-cd MyStash.Htmx
-npm install
-cd ..
+npm ci --prefix MyStash.Htmx
 ```
 
 ## Configure Auth0

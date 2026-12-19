@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -15,9 +14,9 @@ internal static class TransactionEndpoints
             {
                 var accessToken = await httpContext.GetTokenAsync("access_token");
 
-                var sixMonthsAgo = DateTime.UtcNow.AddMonths(-6);
+                var sixMonthsAgo = DateOnly.FromDateTime(DateTime.UtcNow).AddMonths(-6);
                 var filter = Uri.EscapeDataString(
-                    $"Date ge {sixMonthsAgo.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture)}");
+                    $"Date ge {sixMonthsAgo:yyyy-MM-dd}");
                 var client = clientFactory.CreateClient("CoreApiClient");
 
                 using var request = new HttpRequestMessage(
@@ -52,7 +51,7 @@ internal static class TransactionEndpoints
 internal sealed record ODataFeed<T>(List<T>? Value);
 
 public sealed record TransactionDto(
-    DateTime Date,
+    DateOnly Date,
     decimal Amount,
     bool IsExempt,
     decimal Balance,
