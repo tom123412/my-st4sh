@@ -2,6 +2,7 @@ using Auth0.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
+using MyStash.BlazorBff.Features.Accounts;
 using MyStash.BlazorBff.Features.Authentication;
 using MyStash.BlazorBff.Features.Transactions;
 
@@ -92,6 +93,7 @@ app
     .AllowAnonymous();
 
 app.MapAuthentication();
+app.MapAccounts();
 app.MapTransactions();
 
 app.UseAuthentication();

@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Asp.Versioning;
 using Microsoft.AspNetCore.OData;
+using MyStash.CoreApi.Extensions;
 
 namespace MyStash.CoreApi.Features.Accounts;
 
@@ -21,13 +22,16 @@ internal static class AccountEndpoints
                 .WithSummary("Get OData metadata");
 
             app.MapGet("/api/core/odata/Accounts", (
+                HttpContext httpContext,
                 IAccountService accountService,
                 ClaimsPrincipal user) =>
             {
-                return accountService.GetAll(GetEmailAddress(user)!);
+                return accountService.GetAll(GetEmailAddress(user, httpContext.Audience)!);
             })
             .RequireAuthorization(policy => policy.RequireAssertion(context =>
-                !string.IsNullOrWhiteSpace(GetEmailAddress(context.User))))
+                !string.IsNullOrWhiteSpace(GetEmailAddress(
+                    context.User,
+                    (context.Resource as HttpContext)!.Audience))))
             .WithApiVersionSet(versionSet)
             .MapToApiVersion(new ApiVersion(1, 0))
             .AddODataQueryEndpointFilter(_ => { }, _ => { })
@@ -48,11 +52,11 @@ internal static class AccountEndpoints
         }
     }
 
-    private static string? GetEmailAddress(ClaimsPrincipal user)
+    private static string? GetEmailAddress(ClaimsPrincipal user, string audience)
     {
         var claimTypesEmail = user.FindFirst(ClaimTypes.Email)?.Value;
         return string.IsNullOrWhiteSpace(claimTypesEmail)
-            ? user.FindFirst("email")?.Value
+            ? user.FindFirst($"{audience}claims/email")?.Value
             : claimTypesEmail;
     }
 }

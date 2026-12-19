@@ -1,0 +1,33 @@
+@using Microsoft.AspNetCore.Components
+
+@if (Accounts.Count == 0)
+{
+    <div class="rounded-xl border border-dashed border-slate-300 px-6 py-8 text-center">
+        <p class="font-semibold text-slate-800">No active accounts</p>
+        <p class="mt-1 text-sm text-slate-500">Add or activate an account to see transactions.</p>
+    </div>
+}
+else
+{
+    <form
+        hx-get="/api/bff/fragments/transactions"
+        hx-trigger="load, change"
+        hx-target="#transactions-list"
+        hx-swap="innerHTML"
+        class="max-w-md">
+        <label for="account-select" class="mb-2 block text-sm font-semibold text-slate-700">Account</label>
+        <select id="account-select"
+            name="accountId"
+            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-600/20">
+            @foreach (var account in Accounts)
+            {
+                <option value="@account.Id">@account.Name</option>
+            }
+        </select>
+    </form>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<AccountDto> Accounts { get; set; } = [];
+}

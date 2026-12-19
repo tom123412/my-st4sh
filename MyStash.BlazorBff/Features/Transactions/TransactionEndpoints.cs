@@ -13,10 +13,19 @@ internal static class TransactionEndpoints
             app.MapGet("/api/bff/fragments/transactions", async (HttpContext httpContext, IHttpClientFactory clientFactory) =>
             {
                 var accessToken = await httpContext.GetTokenAsync("access_token");
+                var accountId = httpContext.Request.Query["accountId"].ToString();
 
                 var sixMonthsAgo = DateOnly.FromDateTime(DateTime.UtcNow).AddMonths(-6);
-                var filter = Uri.EscapeDataString(
-                    $"Date ge {sixMonthsAgo:yyyy-MM-dd}");
+                var filters = new List<string>
+                {
+                    $"Date ge {sixMonthsAgo:yyyy-MM-dd}"
+                };
+                if (int.TryParse(accountId, out var parsedAccountId))
+                {
+                    filters.Add($"AccountId eq {parsedAccountId}");
+                }
+
+                var filter = Uri.EscapeDataString(string.Join(" and ", filters));
                 var client = clientFactory.CreateClient("CoreApiClient");
 
                 using var request = new HttpRequestMessage(

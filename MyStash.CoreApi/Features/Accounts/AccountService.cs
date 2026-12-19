@@ -11,9 +11,11 @@ internal sealed class AccountService(MyStashDbContext dbContext) : IAccountServi
             .AsNoTracking()
             .Where(account => dbContext.Set<UserEmail>().Any(userEmail =>
                 userEmail.UserId == account.UserId && userEmail.Email == emailAddress))
-            .Select(account => new AccountResponse(
-                account.Id,
-                account.Name,
-                account.IsActive));
+            .Select(account => new AccountResponse
+            {
+                Id = account.Id,
+                Name = account.Name,
+                IsActive = account.IsActive
+            });
     }
 }
