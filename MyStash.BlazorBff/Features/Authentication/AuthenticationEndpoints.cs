@@ -1,6 +1,8 @@
+using System.Security.Claims;
 using Auth0.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace MyStash.BlazorBff.Features.Authentication;
 
@@ -8,7 +10,7 @@ internal static class AuthenticationEndpoints
 {
     extension(WebApplication app)
     {
-        public WebApplication MapAuthentication()
+        public WebApplication MapAuthentication(string audience)
         {
             app
                 .MapGet("/api/bff/login", (string? returnUrl) =>
@@ -18,6 +20,15 @@ internal static class AuthenticationEndpoints
                         .Build();
                     return Results.Challenge(properties, [Auth0Constants.AuthenticationScheme]);
                 })
+                .AllowAnonymous();
+
+            app.MapGet("/api/bff/fragments/auth-actions", (HttpContext httpContext) =>
+                    new RazorComponentResult<AuthActions>(
+                        new
+                        {
+                            IsAuthenticated = httpContext.User.Identity?.IsAuthenticated == true,
+                            Email = GetEmailAddress(httpContext.User, audience)
+                        }))
                 .AllowAnonymous();
 
             app.MapPost("/api/bff/logout", async (HttpContext httpContext) =>
@@ -33,6 +44,14 @@ internal static class AuthenticationEndpoints
 
             return app;
         }
+    }
+
+    private static string? GetEmailAddress(ClaimsPrincipal user, string audience)
+    {
+        var claimTypesEmail = user.FindFirst(ClaimTypes.Email)?.Value;
+        return string.IsNullOrWhiteSpace(claimTypesEmail)
+            ? user.FindFirst($"{audience}claims/email")?.Value
+            : claimTypesEmail;
     }
 
     private static bool IsLocalReturnUrl(string? returnUrl) =>

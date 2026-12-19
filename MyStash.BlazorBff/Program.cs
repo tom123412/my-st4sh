@@ -92,7 +92,7 @@ app
     .MapGet("/", () => "Hello World!")
     .AllowAnonymous();
 
-app.MapAuthentication();
+app.MapAuthentication(auth0Audience);
 app.MapAccounts();
 app.MapTransactions();
 

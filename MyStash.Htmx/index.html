@@ -16,13 +16,7 @@
     <div class="mx-auto max-w-md">
         <nav class="mb-6 flex items-center justify-between gap-3">
             <a href="/transactions" class="font-semibold text-slate-700 transition hover:text-sky-700">Transactions</a>
-            <!-- Standard navigation link (NO hx-get or hx-boost) -->
-            <a href="/api/bff/login" class="rounded-lg bg-slate-800 px-4 py-2 font-medium text-white transition hover:bg-slate-700">Log In</a>
-
-            <!-- For Logout, use a standard POST form or GET link depending on your BFF endpoint -->
-            <form action="/api/bff/logout" method="post">
-                <button type="submit" class="rounded-lg border border-slate-300 bg-white px-4 py-2 font-medium text-slate-700 transition hover:bg-slate-50">Log Out</button>
-            </form>
+            <div hx-get="/api/bff/fragments/auth-actions" hx-trigger="load" hx-swap="innerHTML"></div>
         </nav>
 
         <main class="rounded-2xl bg-white p-6 shadow-xl ring-1 ring-slate-900/5 sm:p-8">
