@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Aspire + HTMX + Blazor BFF</title>
+    <title>Home | MyStash</title>
     <link rel="stylesheet" href="/styles.css">
     <!-- Load HTMX safely via CDN -->
     <script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.1"
@@ -12,28 +12,38 @@
         crossorigin="anonymous"></script>
 </head>
 
-<body class="min-h-screen bg-slate-100 px-4 py-10 font-sans text-slate-900 sm:px-6">
-    <div class="mx-auto max-w-md">
-        <nav class="mb-6 flex items-center justify-between gap-3">
-            <a href="/transactions" class="font-semibold text-slate-700 transition hover:text-sky-700">Transactions</a>
+<body class="min-h-screen bg-slate-100 px-4 py-8 font-sans text-slate-900 sm:px-6 sm:py-12">
+    <div class="mx-auto max-w-5xl">
+        <nav class="mb-8 flex items-center justify-between gap-3">
+            <a href="/" class="font-semibold tracking-tight text-slate-800">MyStash</a>
             <div hx-get="/api/bff/fragments/auth-actions" hx-trigger="load" hx-swap="innerHTML"></div>
         </nav>
 
-        <main class="rounded-2xl bg-white p-6 shadow-xl ring-1 ring-slate-900/5 sm:p-8">
-            <h1 class="text-2xl font-bold tracking-tight">Static SWA Frontend</h1>
-            <p class="mt-2 text-slate-600">Click below to request server-rendered HTML fragments from the Blazor BFF:</p>
+        <main class="overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-slate-900/5">
+            <header class="border-b border-slate-200 px-6 py-7 sm:px-8">
+                <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">Account summary</h1>
+                <p class="mt-2 text-slate-600">A snapshot of the balances across all your accounts.</p>
+            </header>
 
-            <!-- Pure production relative path -->
-            <button hx-get="/api/bff/fragments/catalog" hx-target="#catalog-container" hx-swap="innerHTML"
-                class="mt-6 rounded-lg bg-sky-600 px-4 py-2.5 font-semibold text-white transition hover:bg-sky-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600">
-                Fetch Latest Items
-            </button>
-
-            <div id="catalog-container" class="mt-5">
-                <!-- Rendered HTML will drop here seamlessly -->
-            </div>
+            <section aria-label="Account balances" class="p-4 sm:p-6">
+                <div id="account-summary"
+                    hx-get="/api/bff/fragments/account-summary"
+                    hx-trigger="load"
+                    hx-swap="innerHTML">
+                    <p class="px-4 py-10 text-center text-sm text-slate-500">Loading your accounts...</p>
+                </div>
+            </section>
         </main>
     </div>
+
+    <script>
+        htmx.on("htmx:response:error", event => {
+            if (event.detail.ctx.response.status === 401) {
+                const returnUrl = window.location.pathname + window.location.search;
+                window.location.replace(`/api/bff/login?returnUrl=${encodeURIComponent(returnUrl)}`);
+            }
+        });
+    </script>
 </body>
 
 </html>
