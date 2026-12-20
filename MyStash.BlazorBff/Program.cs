@@ -18,6 +18,15 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
         | ForwardedHeaders.XForwardedHost
         | ForwardedHeaders.XForwardedProto;
     options.ForwardLimit = 1;
+
+    if (string.Equals(
+        Environment.GetEnvironmentVariable("CODESPACES"),
+        "true",
+        StringComparison.OrdinalIgnoreCase))
+    {
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+    }
 });
 
 var auth0Authority = builder.Configuration["Auth0:Authority"];
