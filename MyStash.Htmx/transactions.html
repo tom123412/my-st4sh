@@ -60,13 +60,15 @@
                         <div>
                             <label for="transaction-amount" class="mb-2 block text-sm font-semibold text-slate-700">Amount</label>
                             <input id="transaction-amount"
-                                type="number"
+                                type="text"
+                                inputmode="numeric"
                                 name="amount"
-                                step="0.01"
-                                min="-9999999999999999.99"
-                                max="9999999999999999.99"
+                                onfocus="this.select()"
+                                maxlength="20"
+                                pattern="[0-9]{1,16}(\.[0-9]{2})?"
                                 required
                                 class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-600/20" />
+                            <p class="mt-1 text-xs text-slate-500">Type digits: 12 stays 12; 123 becomes 1.23.</p>
                         </div>
 
                         <div class="flex items-end pb-2">
@@ -107,6 +109,38 @@
         let restoringAccountFromHistory = false;
 
         const getAccountSelect = () => document.getElementById("account-select");
+        const amountInput = document.getElementById("transaction-amount");
+
+        amountInput.addEventListener("keydown", event => {
+            if (event.key === "-") {
+                event.preventDefault();
+            }
+        });
+
+        amountInput.addEventListener("input", () => {
+            const input = amountInput.value;
+            if (input.includes("-")) {
+                amountInput.value = "";
+                return;
+            }
+
+            const digits = input.replace(/\D/g, "");
+
+            if (digits.length === 0) {
+                amountInput.value = "";
+                return;
+            }
+
+            if (digits.length < 3) {
+                amountInput.value = digits;
+            } else {
+                const whole = digits.slice(0, -2).replace(/^0+(?=\d)/, "") || "0";
+                const cents = digits.slice(-2);
+                amountInput.value = `${whole}.${cents}`;
+            }
+
+            amountInput.setSelectionRange(amountInput.value.length, amountInput.value.length);
+        });
 
         const updateAccountUrl = (method = "pushState") => {
             const accountSelect = getAccountSelect();
@@ -122,6 +156,12 @@
                 updateAccountUrl("replaceState");
             }
 
+        });
+
+        htmx.on("htmx:afterRequest", event => {
+            if (event.detail.elt.id === "transaction-form") {
+                document.getElementById("transaction-amount").focus();
+            }
         });
 
         const transactionsList = document.getElementById("transactions-list");
