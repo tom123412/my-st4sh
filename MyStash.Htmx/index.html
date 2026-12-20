@@ -34,6 +34,15 @@
                 </div>
             </section>
         </main>
+
+        <section aria-label="Annual cash flow" class="mt-6">
+            <div id="annual-cash-flow"
+                hx-get="/api/bff/fragments/annual-cash-flow"
+                hx-trigger="load"
+                hx-swap="innerHTML">
+                <p class="rounded-2xl bg-white px-4 py-10 text-center text-sm text-slate-500 shadow-xl ring-1 ring-slate-900/5">Loading annual cash flow...</p>
+            </div>
+        </section>
     </div>
 
     <script>

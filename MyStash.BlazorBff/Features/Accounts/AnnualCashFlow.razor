@@ -1,0 +1,64 @@
+@using System.Globalization
+@using Microsoft.AspNetCore.Components
+
+<section aria-labelledby="annual-cash-flow-heading"
+         class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl ring-1 ring-slate-900/5">
+    <h2 id="annual-cash-flow-heading"
+        class="border-b border-slate-100 px-5 py-4 text-center text-lg font-semibold text-sky-800">
+        Annual cash flow
+    </h2>
+
+    <div class="overflow-x-auto px-3 pb-4 sm:px-5">
+        <table class="w-full min-w-[620px] border-collapse text-right">
+            <thead>
+                <tr class="text-sm text-slate-900">
+                    <th scope="col" class="px-2 py-3"></th>
+                    <th scope="col" colspan="2" class="px-2 py-3 text-center font-semibold">Expenses</th>
+                    <th scope="col" colspan="2" class="px-2 py-3 text-center font-semibold">Income</th>
+                </tr>
+                <tr class="text-sm text-slate-900">
+                    <th scope="col" class="px-2 pb-3"></th>
+                    <th scope="col" class="px-2 pb-3 font-medium">@CurrentYear</th>
+                    <th scope="col" class="px-2 pb-3 font-medium">@PreviousYear</th>
+                    <th scope="col" class="px-2 pb-3 font-medium">@CurrentYear</th>
+                    <th scope="col" class="px-2 pb-3 font-medium">@PreviousYear</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Rows)
+                {
+                    <tr class="text-base text-slate-800">
+                        <th scope="row" class="py-1 pr-2 text-left font-normal">@row.Month</th>
+                        <td class="px-2 py-1">@Format(row.CurrentYearDebits)</td>
+                        <td class="px-2 py-1">@Format(row.PreviousYearDebits)</td>
+                        <td class="px-2 py-1">@Format(row.CurrentYearCredits)</td>
+                        <td class="px-2 py-1">@Format(row.PreviousYearCredits)</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr class="border-t border-slate-200 text-base font-bold text-slate-950">
+                    <th scope="row" class="py-3 pr-2 text-left">Total</th>
+                    <td class="px-2 py-3">@Format(Rows.Sum(row => row.CurrentYearDebits))</td>
+                    <td class="px-2 py-3">@Format(Rows.Sum(row => row.PreviousYearDebits))</td>
+                    <td class="px-2 py-3">@Format(Rows.Sum(row => row.CurrentYearCredits))</td>
+                    <td class="px-2 py-3">@Format(Rows.Sum(row => row.PreviousYearCredits))</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</section>
+
+@code {
+    private static string Format(decimal amount) =>
+        amount.ToString("$#,##0.00", CultureInfo.InvariantCulture);
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<AnnualCashFlowRow> Rows { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public int CurrentYear { get; set; }
+
+    [Parameter, EditorRequired]
+    public int PreviousYear { get; set; }
+}

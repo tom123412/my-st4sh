@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http.HttpResults;
+using MyStash.BlazorBff.Features.Transactions;
 
 namespace MyStash.BlazorBff.Features.Accounts;
 
@@ -19,6 +20,11 @@ internal static class AccountEndpoints
                 HttpContext httpContext,
                 IHttpClientFactory clientFactory) =>
                 GetAccountSummaryFragmentAsync(httpContext, clientFactory));
+
+            app.MapGet("/api/bff/fragments/annual-cash-flow", (
+                HttpContext httpContext,
+                IHttpClientFactory clientFactory) =>
+                GetAnnualCashFlowFragmentAsync(httpContext, clientFactory));
 
             return app;
         }
@@ -47,6 +53,69 @@ internal static class AccountEndpoints
             clientFactory,
             accounts => new RazorComponentResult<AccountSummary>(
                 new { Accounts = accounts }));
+
+    private static async Task<IResult> GetAnnualCashFlowFragmentAsync(
+        HttpContext httpContext,
+        IHttpClientFactory clientFactory)
+    {
+        var accessToken = await httpContext.GetTokenAsync("access_token");
+        var currentYear = DateTime.UtcNow.Year;
+        var previousYear = currentYear - 1;
+        var startDate = new DateOnly(previousYear, 1, 1);
+        var endDate = new DateOnly(currentYear + 1, 1, 1);
+        var filter = Uri.EscapeDataString(
+            $"Date ge {startDate:yyyy-MM-dd} and Date lt {endDate:yyyy-MM-dd} and IsExempt eq false");
+        var client = clientFactory.CreateClient("CoreApiClient");
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"/api/core/odata/Transactions?api-version=1.0&$filter={filter}&$top=10000");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        using var response = await client.SendAsync(request, httpContext.RequestAborted);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            return Results.StatusCode((int)response.StatusCode);
+        }
+
+        var feed = await response.Content.ReadFromJsonAsync<TransactionFeed>(
+            httpContext.RequestAborted);
+        if (feed?.Value is null)
+        {
+            return Results.Problem(
+                "The transactions response was empty or invalid.",
+                statusCode: StatusCodes.Status502BadGateway);
+        }
+
+        var rows = Enumerable.Range(1, 12)
+            .Select(month => new AnnualCashFlowRow(
+                new DateOnly(currentYear, month, 1).ToString("MMMM"),
+                Sum(feed.Value, month, currentYear, "Debit"),
+                Sum(feed.Value, month, previousYear, "Debit"),
+                Sum(feed.Value, month, currentYear, "Credit"),
+                Sum(feed.Value, month, previousYear, "Credit")))
+            .ToList();
+
+        return new RazorComponentResult<AnnualCashFlow>(
+            new { Rows = rows, CurrentYear = currentYear, PreviousYear = previousYear });
+    }
+
+    private static decimal Sum(
+        IEnumerable<TransactionDto> transactions,
+        int month,
+        int year,
+        string categoryTypeName)
+    {
+        return transactions
+            .Where(transaction =>
+                transaction.Date.Year == year
+                && transaction.Date.Month == month
+                && string.Equals(
+                    transaction.CategoryTypeName,
+                    categoryTypeName,
+                    StringComparison.OrdinalIgnoreCase))
+            .Sum(transaction => transaction.Amount);
+    }
 
     private static async Task<IResult> FetchAccountsFragmentAsync(
         HttpContext httpContext,
@@ -83,8 +152,17 @@ internal static class AccountEndpoints
 
 internal sealed record AccountFeed(List<AccountDto>? Value);
 
+internal sealed record TransactionFeed(List<TransactionDto>? Value);
+
 public sealed record AccountDto(
     int Id,
     string Name,
     bool IsActive,
     decimal Balance);
+
+public sealed record AnnualCashFlowRow(
+    string Month,
+    decimal CurrentYearDebits,
+    decimal PreviousYearDebits,
+    decimal CurrentYearCredits,
+    decimal PreviousYearCredits);

@@ -42,7 +42,7 @@ internal static class TransactionEndpoints
                 .Filter()
                 .OrderBy()
                 .Count()
-                .SetMaxTop(100))
+                .SetMaxTop(10000))
             .WithODataResult()
             .WithName("GetTransactionsOData")
             .WithSummary("Query transactions with OData")
