@@ -47,12 +47,20 @@ internal sealed class TransactionService(MyStashDbContext dbContext) : ITransact
             .Where(account => account.Id == request.AccountId)
             .AnyAsync(cancellationToken);
 
-        var categoryIsActive = await dbContext.Set<Category>()
-            .AnyAsync(category =>
-                category.Id == request.CategoryId && category.IsActive,
-                cancellationToken);
+        if (request.CategoryTypeName is not ("Debit" or "Credit"))
+            return null;
 
-        if (!canUseAccount || !categoryIsActive)
+        var categoryId = await
+            (from category in dbContext.Set<Category>()
+             join categoryType in dbContext.Set<CategoryType>()
+                 on category.CategoryTypeId equals categoryType.Id
+             where category.IsActive
+                 && categoryType.Name == request.CategoryTypeName
+                 && category.Name.Contains("Misc")
+             select (int?)category.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (!canUseAccount || categoryId is null)
             return null;
 
         var transaction = new Transaction
@@ -60,7 +68,7 @@ internal sealed class TransactionService(MyStashDbContext dbContext) : ITransact
             Date = request.Date,
             Amount = request.Amount,
             IsExempt = request.IsExempt,
-            CategoryId = request.CategoryId,
+            CategoryId = categoryId.Value,
             AccountId = request.AccountId
         };
 

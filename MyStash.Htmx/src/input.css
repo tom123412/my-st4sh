@@ -1,2 +1,17 @@
 @import "tailwindcss";
 @source "../../MyStash.BlazorBff/Features";
+
+@keyframes new-transaction-highlight {
+    0%,
+    70% {
+        background-color: #dbeafe;
+    }
+
+    100% {
+        background-color: transparent;
+    }
+}
+
+.new-transaction-highlight {
+    animation: new-transaction-highlight 10s ease-out;
+}

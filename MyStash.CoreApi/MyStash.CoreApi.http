@@ -14,11 +14,11 @@ POST {{MyStash.CoreApi_HostAddress}}/api/core/odata/Transactions?api-version=1.0
 Content-Type: application/json
 
 {
-  "date": "2026-11-11T00:00:00Z",
+  "date": "2026-11-11",
   "amount": 42.50,
   "isExempt": false,
-  "categoryId": 1,
-  "accountId": 1
+  "accountId": 1,
+  "categoryTypeName": "Debit"
 }
 
 ### Get a transaction by ID

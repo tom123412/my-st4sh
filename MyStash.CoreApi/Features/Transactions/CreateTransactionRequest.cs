@@ -13,8 +13,8 @@ internal sealed record CreateTransactionRequest
     public required bool IsExempt { get; init; }
 
     [Range(1, int.MaxValue)]
-    public required int CategoryId { get; init; }
-
-    [Range(1, int.MaxValue)]
     public required int AccountId { get; init; }
+
+    [Required]
+    public required string CategoryTypeName { get; init; }
 }

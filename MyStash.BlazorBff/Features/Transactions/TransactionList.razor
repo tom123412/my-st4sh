@@ -15,11 +15,11 @@ else
             <thead>
                 <tr class="border-b border-slate-200 text-xs font-semibold uppercase tracking-wide text-slate-500">
                     <th scope="col" class="px-4 py-3">Date</th>
-                    <th scope="col" class="px-4 py-3">Tags</th>
                     <th scope="col" class="px-4 py-3 text-right">Debit</th>
                     <th scope="col" class="px-4 py-3 text-right">Credit</th>
                     <th scope="col" class="px-4 py-3 text-right">Balance</th>
                     <th scope="col" class="px-4 py-3 text-right">Actions</th>
+                    <th scope="col" class="px-4 py-3">Tags</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
@@ -34,15 +34,9 @@ else
                         "Credit",
                         StringComparison.OrdinalIgnoreCase);
 
-                    <tr class="hover:bg-slate-50">
+                    <tr class="@(transaction.Id == HighlightedTransactionId ? "new-transaction-highlight hover:bg-slate-50" : "hover:bg-slate-50")">
                         <td class="whitespace-nowrap px-4 py-4 text-sm text-slate-600">
                             @transaction.Date.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)
-                        </td>
-                        <td class="px-4 py-4">
-                            @if (transaction.IsExempt)
-                            {
-                                <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">Exempt</span>
-                            }
                         </td>
                         @if (isExpense)
                         {
@@ -76,6 +70,12 @@ else
                                 </svg>
                             </button>
                         </td>
+                        <td class="px-4 py-4">
+                            @if (transaction.IsExempt)
+                            {
+                                <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">Exempt</span>
+                            }
+                        </td>
                     </tr>
                 }
             </tbody>
@@ -86,4 +86,7 @@ else
 @code {
     [Parameter, EditorRequired]
     public IReadOnlyList<TransactionDto> Transactions { get; set; } = [];
+
+    [Parameter]
+    public int? HighlightedTransactionId { get; set; }
 }

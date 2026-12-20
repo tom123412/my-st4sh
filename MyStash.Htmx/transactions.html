@@ -32,15 +32,71 @@
             </header>
 
             <section class="p-3 sm:p-6">
-                <div id="accounts-list" hx-get="/api/bff/fragments/accounts"
-                    hx-vals='js:{accountId: new URL(window.location.href).searchParams.get("accountId")}'
-                    hx-trigger="load" hx-swap="innerHTML" class="min-h-32">
-                    <p class="px-4 py-10 text-center text-sm text-slate-500">Loading accounts...</p>
-                </div>
+                <form
+                    id="transaction-form"
+                    hx-post="/api/bff/fragments/transactions"
+                    hx-target="#transactions-list"
+                    hx-swap="innerHTML"
+                    class="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                    <div id="accounts-list"
+                        hx-get="/api/bff/fragments/accounts"
+                        hx-vals='js:{accountId: new URL(window.location.href).searchParams.get("accountId")}'
+                        hx-trigger="load"
+                        hx-swap="innerHTML"
+                        class="mb-5 min-h-20">
+                        <p class="px-4 py-6 text-sm text-slate-500">Loading accounts...</p>
+                    </div>
+
+                    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <div>
+                            <label for="transaction-date" class="mb-2 block text-sm font-semibold text-slate-700">Date</label>
+                            <input id="transaction-date"
+                                type="date"
+                                name="date"
+                                required
+                                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-600/20" />
+                        </div>
+
+                        <div>
+                            <label for="transaction-amount" class="mb-2 block text-sm font-semibold text-slate-700">Amount</label>
+                            <input id="transaction-amount"
+                                type="number"
+                                name="amount"
+                                step="0.01"
+                                min="-9999999999999999.99"
+                                max="9999999999999999.99"
+                                required
+                                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-600/20" />
+                        </div>
+
+                        <div class="flex items-end pb-2">
+                            <label class="flex items-center gap-2 text-sm font-medium text-slate-700">
+                                <input type="checkbox" name="isExempt" value="true"
+                                    class="h-4 w-4 rounded border-slate-300 text-sky-600 focus:ring-sky-600" />
+                                Exempt
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 flex items-center gap-3">
+                        <button type="submit"
+                            name="categoryTypeName"
+                            value="Credit"
+                            class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700">
+                            Credit
+                        </button>
+                        <button type="submit"
+                            name="categoryTypeName"
+                            value="Debit"
+                            class="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-rose-700">
+                            Debit
+                        </button>
+                    </div>
+                </form>
             </section>
 
             <section aria-label="Recent transactions" class="p-3 sm:p-6">
-                <div id="transactions-list" hx-swap="innerHTML" class="min-h-32">
+                <div id="transactions-list" hx-swap="innerHTML" class="max-h-[65vh] min-h-32 overflow-y-auto overscroll-contain">
                     <p class="px-4 py-10 text-center text-sm text-slate-500">Select an account to view transactions.</p>
                 </div>
             </section>
@@ -65,13 +121,30 @@
             if (event.detail.target.id === "accounts-list") {
                 updateAccountUrl("replaceState");
             }
+
         });
+
+        const transactionsList = document.getElementById("transactions-list");
+        new MutationObserver(() => {
+            const highlightedRow = transactionsList.querySelector(".new-transaction-highlight");
+            if (!highlightedRow) return;
+
+            highlightedRow.scrollIntoView({
+                behavior: "smooth",
+                block: "nearest",
+                inline: "nearest"
+            });
+        }).observe(transactionsList, { childList: true, subtree: true });
 
         document.addEventListener("change", event => {
             if (event.target.id === "account-select" && !restoringAccountFromHistory) {
                 updateAccountUrl();
             }
         });
+
+        const today = new Date();
+        document.getElementById("transaction-date").value =
+            `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
 
         window.addEventListener("popstate", () => {
             const accountSelect = getAccountSelect();

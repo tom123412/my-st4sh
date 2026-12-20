@@ -1,4 +1,6 @@
 using System.Net.Http.Headers;
+using System.Globalization;
+using System.Net.Http.Json;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -10,6 +12,64 @@ internal static class TransactionEndpoints
     {
         public WebApplication MapTransactions()
         {
+            app.MapPost("/api/bff/fragments/transactions", async (
+                HttpContext httpContext,
+                IFormCollection form,
+                IHttpClientFactory clientFactory) =>
+            {
+                var accessToken = await httpContext.GetTokenAsync("access_token");
+                var accountIdText = form["accountId"].ToString();
+                var dateText = form["date"].ToString();
+                var amountText = form["amount"].ToString();
+                var categoryTypeName = form["categoryTypeName"].ToString();
+
+                if (!int.TryParse(accountIdText, out var accountId)
+                    || !DateOnly.TryParseExact(dateText, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+                    || !decimal.TryParse(amountText, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount)
+                    || categoryTypeName is not ("Debit" or "Credit"))
+                {
+                    return Results.BadRequest("Enter a valid date, amount, account, and transaction type.");
+                }
+
+                var payload = new CreateTransactionDto(
+                    date,
+                    amount,
+                    form["isExempt"].ToString().Equals("true", StringComparison.OrdinalIgnoreCase),
+                    accountId,
+                    categoryTypeName);
+
+                var client = clientFactory.CreateClient("CoreApiClient");
+                using var request = new HttpRequestMessage(
+                    HttpMethod.Post,
+                    "/api/core/odata/Transactions?api-version=1.0")
+                {
+                    Content = JsonContent.Create(payload)
+                };
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+                using var response = await client.SendAsync(request, httpContext.RequestAborted);
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    return Results.StatusCode((int)response.StatusCode);
+                }
+
+                var createdTransaction = await response.Content.ReadFromJsonAsync<TransactionDto>(
+                    httpContext.RequestAborted);
+                if (createdTransaction is null)
+                {
+                    return Results.Problem(
+                        "The created transaction response was empty or invalid.",
+                        statusCode: StatusCodes.Status502BadGateway);
+                }
+
+                return await GetTransactionsAsync(
+                    client,
+                    accessToken,
+                    accountId.ToString(CultureInfo.InvariantCulture),
+                    httpContext.RequestAborted,
+                    createdTransaction.Id);
+            });
+
             app.MapGet("/api/bff/fragments/transactions", async (HttpContext httpContext, IHttpClientFactory clientFactory) =>
             {
                 var accessToken = await httpContext.GetTokenAsync("access_token");
@@ -58,7 +118,8 @@ internal static class TransactionEndpoints
         HttpClient client,
         string? accessToken,
         string accountId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        int? highlightedTransactionId = null)
     {
         var sixMonthsAgo = DateOnly.FromDateTime(DateTime.UtcNow).AddMonths(-6);
         var filters = new List<string>
@@ -73,7 +134,7 @@ internal static class TransactionEndpoints
         var filter = Uri.EscapeDataString(string.Join(" and ", filters));
         using var request = new HttpRequestMessage(
             HttpMethod.Get,
-            $"/api/core/odata/Transactions?api-version=1.0&$filter={filter}&$orderby=Date%20desc");
+            $"/api/core/odata/Transactions?api-version=1.0&$filter={filter}&$orderby=Date%20desc,Id%20desc");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         using var response = await client.SendAsync(request, cancellationToken);
 
@@ -92,7 +153,11 @@ internal static class TransactionEndpoints
         }
 
         return new RazorComponentResult<TransactionList>(
-            new { Transactions = feed.Value });
+            new
+            {
+                Transactions = feed.Value,
+                HighlightedTransactionId = highlightedTransactionId
+            });
     }
 }
 
@@ -106,3 +171,10 @@ public sealed record TransactionDto(
     decimal Balance,
     string CategoryTypeName,
     int AccountId);
+
+internal sealed record CreateTransactionDto(
+    DateOnly Date,
+    decimal Amount,
+    bool IsExempt,
+    int AccountId,
+    string CategoryTypeName);

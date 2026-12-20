@@ -4,12 +4,17 @@
 	"features": {
 		"ghcr.io/microsoft/aspire-devcontainer-feature/aspire:latest": {},
 		"ghcr.io/devcontainers/features/azure-cli:1": {},
-		"ghcr.io/devcontainers/features/docker-in-docker:2": {},
-		"ghcr.io/devcontainers/features/node:1": {},
+		"ghcr.io/devcontainers/features/docker-in-docker:4.1.4": {},
+		"ghcr.io/devcontainers/features/node:2.1.2": {},
 		"ghcr.io/devcontainers/features/dotnet:2": {
 			"version": "11.0"
 		},
 		"ghcr.io/dnegstad/devcontainer-dev-certs/devcontainer-dev-certs:1": {}
+	},
+	"hostRequirements": {
+		"cpus": 4,
+		"memory": "8gb",
+		"storage": "32gb"
 	},
 	"postCreateCommand": "sudo dotnet new install Aspire.ProjectTemplates && dotnet tool install --global dotnet-ef && npm install -g @azure/static-web-apps-cli && npm ci --prefix MyStash.Htmx",
 	"remoteEnv": {
@@ -21,6 +26,11 @@
 			"label": "HTMX Frontend (SWA Proxy)",
 			"onAutoForward": "openBrowser",
 			"visibility": "public"
+		},
+		"15000-19999": {
+			"label": "Aspire Dashboard & Services",
+			"protocol": "https",
+			"onAutoForward": "notify"
 		}
 	},
 	"customizations": {
