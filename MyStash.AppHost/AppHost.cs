@@ -85,16 +85,17 @@ acaEnv.WithPipelineStepFactory(factoryContext =>
 
 builder.Pipeline.AddPipelineConfiguration(context =>
 {
-    var cleanupStep = context.Steps.Single(s => s.Name.StartsWith("delete-") && s.Name.EndsWith("-acr"));
+    var cleanupStep = context.Steps.SingleOrDefault(s => s.Name.StartsWith("delete-") && s.Name.EndsWith("-acr"));
 
     // Find every step that marked itself as RequiredBy("deploy")
     var deployPrerequisites = context.Steps.Where(s =>
+        cleanupStep is not null &&
         s != cleanupStep &&
         s.RequiredBySteps.Contains(WellKnownPipelineSteps.Deploy));
 
     foreach (var step in deployPrerequisites)
     {
-        cleanupStep.DependsOn(step);
+        cleanupStep!.DependsOn(step);
     }
 
     return Task.CompletedTask;
