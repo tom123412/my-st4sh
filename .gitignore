@@ -29,6 +29,7 @@ build/
 dist/
 artifacts/
 logs/
+infra/
 *.log
 coverage/
 coverage*.json

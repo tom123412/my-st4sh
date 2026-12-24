@@ -1,8 +1,13 @@
 using System.Diagnostics;
+using Aspire.Hosting.Azure;
 using Aspire.Hosting.Pipelines;
+using Azure;
 using Azure.Core;
+using Azure.Identity;
 using Azure.Provisioning;
 using Azure.Provisioning.AppService;
+using Azure.ResourceManager;
+using Azure.ResourceManager.ContainerRegistry;
 using Microsoft.Extensions.Logging;
 
 var builder = DistributedApplication.CreateBuilder(args);
@@ -12,28 +17,88 @@ if (builder.ExecutionContext.IsPublishMode)
 {
     // Azure CLI installs Bicep lazily; initialize it once before parallel provisioning steps use it.
 #pragma warning disable ASPIREPIPELINES001 // The pipeline API is required to order Bicep initialization before provisioning.
-    builder.Pipeline.AddStep(
-        "ensure-bicep-cli",
-        async context =>
-        {
-            await RunProcessAsync(
-                fileName: "az",
-                arguments: ["bicep", "install"],
-                workingDirectory: builder.AppHostDirectory,
-                logger: context.Logger,
-                cancellationToken: context.CancellationToken);
-        },
-        requiredBy: new[]
-        {
-            "provision-swa-infra",
-            "provision-azuresql",
-            "provision-my-stash-acr",
-            "provision-my-stash",
-        });
+    // builder.Pipeline.AddStep(
+    //     "ensure-bicep-cli",
+    //     async context =>
+    //     {
+    //         await RunProcessAsync(
+    //             fileName: "az",
+    //             arguments: ["bicep", "install"],
+    //             workingDirectory: builder.AppHostDirectory,
+    //             logger: context.Logger,
+    //             cancellationToken: context.CancellationToken);
+    //     },
+    //     requiredBy: new[]
+    //     {
+    //         "provision-swa-infra",
+    //         "provision-azuresql",
+    //         "provision-my-stash-acr",
+    //         "provision-my-stash",
+    //     });
 #pragma warning restore ASPIREPIPELINES001
 }
 
-builder.AddAzureContainerAppEnvironment("my-stash");
+var acaEnv = builder.AddAzureContainerAppEnvironment("my-stash");
+
+
+acaEnv.WithPipelineStepFactory(factoryContext =>
+{
+    var step = new PipelineStep
+    {
+        Name = $"delete-{acaEnv.Resource.Name}-acr",
+        Description = "Deletes the ACR created for the Container Apps environment after deploy.",
+        Action = async stepContext =>
+        {
+            // 1. Check if an explicit AzureContainerRegistryResource is attached,
+            //    otherwise fall back to the default ACR Bicep output on the environment.
+            var acrName = acaEnv.Resource.ContainerRegistry?.Outputs.TryGetValue("name", out var explicitName) == true
+                ? explicitName?.ToString()
+                : acaEnv.Resource.Outputs.TryGetValue("AZURE_CONTAINER_REGISTRY_NAME", out var defaultName)
+                    ? defaultName?.ToString()
+                    : null;
+
+            if (string.IsNullOrWhiteSpace(acrName))
+            {
+                stepContext.Logger.LogWarning("Could not resolve ACR name from {EnvName}.", acaEnv.Resource.Name);
+                return;
+            }
+
+            var armClient = new ArmClient(new DefaultAzureCredential());
+            var subscription = await armClient.GetDefaultSubscriptionAsync(stepContext.CancellationToken);
+
+            await foreach (var registry in subscription.GetContainerRegistriesAsync(stepContext.CancellationToken))
+            {
+                if (string.Equals(registry.Data.Name, acrName, StringComparison.OrdinalIgnoreCase))
+                {
+                    stepContext.Logger.LogInformation("Deleting ACR {AcrName}...", acrName);
+                    await registry.DeleteAsync(WaitUntil.Completed, stepContext.CancellationToken);
+                    break;
+                }
+            }
+        }
+    };
+
+    step.RequiredBy(WellKnownPipelineSteps.Deploy);
+
+    return step;
+});
+
+builder.Pipeline.AddPipelineConfiguration(context =>
+{
+    var cleanupStep = context.Steps.Single(s => s.Name.StartsWith("delete-") && s.Name.EndsWith("-acr"));
+
+    // Find every step that marked itself as RequiredBy("deploy")
+    var deployPrerequisites = context.Steps.Where(s =>
+        s != cleanupStep &&
+        s.RequiredBySteps.Contains(WellKnownPipelineSteps.Deploy));
+
+    foreach (var step in deployPrerequisites)
+    {
+        cleanupStep.DependsOn(step);
+    }
+
+    return Task.CompletedTask;
+});
 
 var sqlPassword = builder.AddParameter("sql-password", secret: true);
 var auth0Authority = builder.AddParameter("auth0-authority");
@@ -64,10 +129,15 @@ var ghcr = builder.AddContainerRegistry("ghcr", ghcrEndpoint, githubUsername);
 var legacyDb = builder.AddParameter("LegacySourceDb", true).AsOptional();
 
 #pragma warning disable ASPIRECOMPUTE003 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
-var coreApi = builder.AddDotnetProject("coreapi", "../MyStash.CoreApi/MyStash.CoreApi.csproj")
-    .WithContainerRegistry(ghcr)
+var coreApiBuilder = builder.AddDotnetProject("coreapi", "../MyStash.CoreApi/MyStash.CoreApi.csproj")
+    .WithContainerRegistry(ghcr);
+if (legacyDb.Resource.TryGetCurrentValue(out _))
+{
+    coreApiBuilder.WithEnvironment("ConnectionStrings__LegacySourceDb", legacyDb);
+}
+
+var coreApi = coreApiBuilder
     .WithReference(appDb)
-    .WithEnvironment("ConnectionStrings__LegacySourceDb", legacyDb)
     .WithEnvironment("Auth0__Authority", auth0Authority)
     .WithEnvironment("Auth0__Audience", auth0Audience)
     .WaitFor(appDb)
@@ -173,7 +243,6 @@ builder.AddExecutable("htmx-frontend", "swa", frontendPath)
                     arguments:
                     [
                         "deploy",
-                        frontendDir,
                         "--app-location",
                         frontendDir,
                         "--output-location",
@@ -190,6 +259,7 @@ builder.AddExecutable("htmx-frontend", "swa", frontendPath)
         };
 #pragma warning restore ASPIREPIPELINES001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
     });
+
 
 builder.Build().Run();
 
