@@ -92,22 +92,31 @@ var ghcr = builder.AddContainerRegistry("ghcr", ghcrEndpoint, githubUsername);
 var legacyDb = builder.AddParameter("LegacySourceDb", true).AsOptional();
 
 #pragma warning disable ASPIRECOMPUTE003
-var coreApiBuilder = builder.AddDotnetProject("coreapi", "../MyStash.CoreApi/MyStash.CoreApi.csproj")
-    .WithContainerRegistry(ghcr);
-if (legacyDb.Resource.TryGetCurrentValue(out _))
-{
-    coreApiBuilder.WithEnvironment("ConnectionStrings__LegacySourceDb", legacyDb);
-}
-
-var coreApi = coreApiBuilder
+var coreApi = builder.AddDotnetProject("coreapi", "../MyStash.CoreApi/MyStash.CoreApi.csproj")
+    .WithContainerRegistry(ghcr)
     .WithReference(appDb)
+    .PublishAsAzureContainerApp((infra, app) =>
+    {
+        app.Template.Scale.MinReplicas = 0;
+    })
     .WithEnvironment("Auth0__Authority", auth0Authority)
     .WithEnvironment("Auth0__Audience", auth0Audience)
-    .WaitFor(appDb);
+    .WaitFor(appDb)
+    ;
+
+if (legacyDb.Resource.TryGetCurrentValue(out _))
+{
+    coreApi.WithEnvironment("ConnectionStrings__LegacySourceDb", legacyDb);
+}
+
 
 var blazorBff = builder.AddDotnetProject("blazor-bff", "../MyStash.BlazorBff/MyStash.BlazorBff.csproj")
     .WithContainerRegistry(ghcr)
     .WithReference(coreApi)
+    .PublishAsAzureContainerApp((infra, app) =>
+    {
+        app.Template.Scale.MinReplicas = 0;
+    })
     .WithEnvironment("Auth0__Authority", auth0Authority)
     .WithEnvironment("Auth0__Audience", auth0Audience)
     .WithEnvironment("Auth0__ClientId", auth0ClientId)
@@ -126,6 +135,10 @@ if (builder.ExecutionContext.IsRunMode)
 var gateway = builder.AddDotnetProject("htmx-gateway", $"{gatewayProjectPath}/MyStash.WebGateway.csproj")
     .WithContainerRegistry(ghcr)
     .WithReference(blazorBff)
+    .PublishAsAzureContainerApp((infra, app) =>
+    {
+        app.Template.Scale.MinReplicas = 0;
+    })
     .WaitFor(blazorBff)
     .WithExternalHttpEndpoints();
 
