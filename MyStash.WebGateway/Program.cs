@@ -5,22 +5,11 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults(); // Aspire defaults (service discovery, health checks, telemetry)
 
-builder.Services.Configure<ForwardedHeadersOptions>(options =>
-{
-    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor
-                             | ForwardedHeaders.XForwardedProto
-                             | ForwardedHeaders.XForwardedHost;
-    options.KnownIPNetworks.Clear();
-    options.KnownProxies.Clear();
-});
-
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
     .AddServiceDiscoveryDestinationResolver();
 
 var app = builder.Build();
-
-app.UseForwardedHeaders(); // Must run before MapReverseProxy()
 
 // Rewrite clean URLs like /transactions -> /transactions.html if the file exists in wwwroot
 var rewriteOptions = new RewriteOptions()
