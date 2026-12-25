@@ -121,15 +121,21 @@ var blazorBff = builder.AddDotnetProject("blazor-bff", "../MyStash.BlazorBff/MyS
     .WithEnvironment("Auth0__Audience", auth0Audience)
     .WithEnvironment("Auth0__ClientId", auth0ClientId)
     .WithEnvironment("Auth0__ClientSecret", auth0ClientSecret)
-    .WaitFor(coreApi);
+    .WaitFor(coreApi)
+    ;
 
 var gatewayProjectPath = "../MyStash.WebGateway";
 
 if (builder.ExecutionContext.IsRunMode)
 {
     // Watch Tailwind CSS changes during local development
-    builder.AddExecutable("tailwindcss", "npm", gatewayProjectPath)
-        .WithArgs("run", "watch");
+    builder
+        .AddExecutable(
+            name: "tailwind-watch",
+            command: "tailwindcss",
+            workingDirectory: "../MyStash.WebGateway",
+            args: ["-i", "Styles/app.css", "-o", "wwwroot/css/app.css", "--watch"])
+        .ExcludeFromManifest();
 }
 
 var gateway = builder.AddDotnetProject("htmx-gateway", $"{gatewayProjectPath}/MyStash.WebGateway.csproj")
@@ -140,7 +146,8 @@ var gateway = builder.AddDotnetProject("htmx-gateway", $"{gatewayProjectPath}/My
         app.Template.Scale.MinReplicas = 0;
     })
     .WaitFor(blazorBff)
-    .WithExternalHttpEndpoints();
+    .WithExternalHttpEndpoints()
+    ;
 
 if (builder.ExecutionContext.IsRunMode)
 {

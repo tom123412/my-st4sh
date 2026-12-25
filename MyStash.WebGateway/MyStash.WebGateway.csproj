@@ -12,9 +12,12 @@
     <ProjectReference Include="..\MyStash.ServiceDefaults\MyStash.ServiceDefaults.csproj" />
   </ItemGroup>
 
-  <Target Name="BuildTailwind" BeforeTargets="AssignTargetPaths" Condition="'$(Configuration)' == 'Release'">
-    <Exec Command="npm ci" WorkingDirectory="$(MSBuildProjectDirectory)" Condition="!Exists('$(MSBuildProjectDirectory)/node_modules')" />
-    <Exec Command="npm run build" WorkingDirectory="$(MSBuildProjectDirectory)" />
+  <Target Name="CompileTailwind" BeforeTargets="BeforeBuild">
+    <PropertyGroup>
+      <TailwindArgs>-i Styles/app.css -o wwwroot/css/app.css</TailwindArgs>
+      <TailwindArgs Condition="'$(Configuration)' == 'Release'">$(TailwindArgs) --minify</TailwindArgs>
+    </PropertyGroup>
+    <Exec Command="tailwindcss $(TailwindArgs)" />
   </Target>
 
 </Project>

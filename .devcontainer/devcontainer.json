@@ -17,7 +17,7 @@
 		"storage": "32gb"
 	},
 	"forwardPorts": [4280],
-	"postCreateCommand": "sudo dotnet new install Aspire.ProjectTemplates && dotnet tool install --global dotnet-ef && npm install -g @azure/static-web-apps-cli && npm ci --prefix MyStash.Htmx",
+	"postCreateCommand": "sudo dotnet new install Aspire.ProjectTemplates && dotnet tool install --global dotnet-ef && curl -sLO https://github.com/tailwindlabs/tailwindcss/releases/latest/download/tailwindcss-linux-x64 && chmod +x tailwindcss-linux-x64 && sudo mv tailwindcss-linux-x64 /usr/local/bin/tailwindcss",
 	"remoteEnv": {
 		"SSL_CERT_DIR": "/usr/lib/ssl/certs:/home/vscode/.aspnet/dev-certs/trust"
 	},
