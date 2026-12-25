@@ -9,15 +9,17 @@ using MyStash.BlazorBff.Features.Transactions;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+
 builder.Services.AddRazorComponents();
 
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
-    options.ForwardedHeaders =
-        ForwardedHeaders.XForwardedFor
-        | ForwardedHeaders.XForwardedHost
-        | ForwardedHeaders.XForwardedProto;
-    options.ForwardLimit = 1;
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor 
+                             | ForwardedHeaders.XForwardedProto 
+                             | ForwardedHeaders.XForwardedHost;
+    options.ForwardLimit = 2; // Hop 1: ACA Envoy -> Hop 2: YARP WebGateway
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
 });
 
 var auth0Authority = builder.Configuration["Auth0:Authority"];

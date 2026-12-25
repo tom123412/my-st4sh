@@ -81,3 +81,4 @@ BenchmarkDotNet.Artifacts/
 *.publishproj
 *.crt
 MyStash.CoreApi/core.*
+MyStash.WebGateway/wwwroot/css/

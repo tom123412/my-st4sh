@@ -1,0 +1,12 @@
+{
+  "name": "mystash-htmx",
+  "private": true,
+  "scripts": {
+    "watch": "npx @tailwindcss/cli -i ./Styles/app.css -o ./wwwroot/css/app.css --watch",
+    "build": "npx @tailwindcss/cli -i ./Styles/app.css -o ./wwwroot/css/app.css --minify"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.0.0",
+    "tailwindcss": "^4.0.0"
+  }
+}

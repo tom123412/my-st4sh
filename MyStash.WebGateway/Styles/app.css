@@ -1,5 +1,6 @@
 @import "tailwindcss";
-@source "../../MyStash.BlazorBff/Features";
+@source "../wwwroot/**/*.html";
+@source "../../MyStash.BlazorBff/**/*.razor";
 
 @keyframes new-transaction-highlight {
     0%,
