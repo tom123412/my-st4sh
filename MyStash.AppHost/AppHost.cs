@@ -65,7 +65,6 @@ builder.Pipeline.AddPipelineConfiguration(context =>
     return Task.CompletedTask;
 });
 
-var sqlPassword = builder.AddParameter("sql-password", secret: true);
 var auth0Authority = builder.AddParameter("auth0-authority");
 var auth0Audience = builder.AddParameter("auth0-audience");
 var auth0ClientId = builder.AddParameter("auth0-client-id");
@@ -77,8 +76,8 @@ var azureSql = builder.AddAzureSqlServer("azuresql")
         container
             .WithImageTag("2025-latest")
             .WithDataVolume()
-            .WithPassword(sqlPassword)
-            .WithHostPort(14330);
+            .WithHostPort(14330)
+            ;
     });
 
 var appDb = azureSql.AddDatabase("appdb");
