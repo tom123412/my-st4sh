@@ -26,7 +26,6 @@ internal static class AuthenticationEndpoints
                     new RazorComponentResult<AuthActions>(
                         new
                         {
-                            IsAuthenticated = httpContext.User.Identity?.IsAuthenticated == true,
                             Email = GetEmailAddress(httpContext.User, audience)
                         }))
                 .AllowAnonymous();
