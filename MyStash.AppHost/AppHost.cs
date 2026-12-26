@@ -151,4 +151,17 @@ var gateway = builder.AddDotnetProject("htmx-gateway", $"{gatewayProjectPath}/My
     ;
 #pragma warning restore ASPIRECOMPUTE003
 
+foreach (var resource in builder.Resources)
+{
+    var httpEndpoints = resource.Annotations
+        .OfType<EndpointAnnotation>()
+        .Where(e => string.Equals(e.UriScheme, "http", StringComparison.OrdinalIgnoreCase))
+        .ToList();
+
+    foreach (var endpoint in httpEndpoints)
+    {
+        resource.Annotations.Remove(endpoint);
+    }
+}
+
 builder.Build().Run();
