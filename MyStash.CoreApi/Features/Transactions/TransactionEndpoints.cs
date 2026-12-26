@@ -30,7 +30,9 @@ internal static class TransactionEndpoints
                 ;
 
             group.MapODataMetadata("$metadata", TransactionODataModel.GetModel())
-                .WithSummary("Get OData metadata");
+                .WithSummary("Get OData metadata")
+                .AllowAnonymous()
+                ;
 
             group.MapGet("", (
                 HttpContext httpContext,
@@ -42,8 +44,6 @@ internal static class TransactionEndpoints
                     GetEmailAddress(user, httpContext.Audience)!,
                     cancellationToken);
             })
-            .RequireAuthorization(policy => policy.RequireAssertion(context =>
-                !string.IsNullOrWhiteSpace(GetEmailAddress(context.User, (context.Resource as HttpContext)!.Audience))))
             .AddODataQueryEndpointFilter(_ => { }, _ => { })
             .WithODataOptions(options => options
                 .Select()
@@ -74,8 +74,6 @@ internal static class TransactionEndpoints
                     ? TypedResults.NotFound()
                     : TypedResults.Ok(transaction);
             })
-            .RequireAuthorization(policy => policy.RequireAssertion(context =>
-                !string.IsNullOrWhiteSpace(GetEmailAddress(context.User, (context.Resource as HttpContext)!.Audience))))
             .WithSummary("Get a transaction by ID")
             .WithDescription("Returns a transaction only if its account is linked to the authenticated user's email.")
             .Produces<TransactionResponse>(StatusCodes.Status200OK)
@@ -99,8 +97,6 @@ internal static class TransactionEndpoints
                     ? TypedResults.NoContent()
                     : TypedResults.NotFound();
             })
-            .RequireAuthorization(policy => policy.RequireAssertion(context =>
-                !string.IsNullOrWhiteSpace(GetEmailAddress(context.User, (context.Resource as HttpContext)!.Audience))))
             .WithSummary("Delete a transaction")
             .WithDescription("Deletes a transaction only if its account is linked to the authenticated user's email.")
             .Produces(StatusCodes.Status204NoContent)
@@ -126,8 +122,6 @@ internal static class TransactionEndpoints
                         $"/api/core/odata/Transactions({transaction.Id})",
                         transaction);
             })
-            .RequireAuthorization(policy => policy.RequireAssertion(context =>
-                !string.IsNullOrWhiteSpace(GetEmailAddress(context.User, (context.Resource as HttpContext)!.Audience))))
             .WithSummary("Create a transaction")
             .WithDescription("Creates a transaction for an active category and an account linked to the authenticated user's email.")
             .Produces<TransactionResponse>(StatusCodes.Status201Created)

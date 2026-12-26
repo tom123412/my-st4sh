@@ -2,7 +2,9 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.OData;
+using Microsoft.AspNetCore.OpenApi;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi;
 using MyStash.CoreApi.Data;
 using MyStash.CoreApi.Features.Accounts;
 using MyStash.CoreApi.Features.Transactions;
@@ -39,16 +41,23 @@ builder.Services.AddAuthorizationBuilder()
     .Build());
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi("v1", ConfigureOpenApi);
+builder.Services.AddOpenApi("v2", ConfigureOpenApi);
 builder.Services.AddOData();
 builder.Services.AddValidation();
-builder.Services.AddApiVersioning(options =>
-{
-    options.ReportApiVersions = true;
-    options.ApiVersionReader = ApiVersionReader.Combine(
-        new QueryStringApiVersionReader(),
-        new HeaderApiVersionReader("X-Api-Version"));
-});
+builder.Services
+    .AddApiVersioning(options =>
+    {
+        options.ReportApiVersions = true;
+        options.ApiVersionReader = ApiVersionReader.Combine(
+            new QueryStringApiVersionReader(),
+            new HeaderApiVersionReader("X-Api-Version"));
+    })
+    .AddApiExplorer(options =>
+    {
+        options.GroupNameFormat = "'v'VVV";
+    })
+    ;
 
 builder.AddSqlServerDbContext<MyStashDbContext>("appdb", configureDbContextOptions: options =>
 {
@@ -87,8 +96,57 @@ app.MapTransactions();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi().AllowAnonymous();
-    app.MapScalarApiReference("/scalar").AllowAnonymous();
+    app
+        .MapScalarApiReference("/scalar", options =>
+        {
+            foreach (var description in app.DescribeApiVersions())
+            {
+                options.AddDocument(description.GroupName, description.GroupName);
+            }
+        })
+        .AllowAnonymous()
+        ;
 }
 
 app.Run();
 
+static void ConfigureOpenApi(OpenApiOptions options)
+{
+    // 1. Register the Bearer JWT security scheme on the OpenAPI document
+    options.AddDocumentTransformer((document, context, cancellationToken) =>
+    {
+        document.Components ??= new OpenApiComponents();
+        document.Components.SecuritySchemes = new Dictionary<string, IOpenApiSecurityScheme>
+        {
+            ["Bearer"] = new OpenApiSecurityScheme
+            {
+                Type = SecuritySchemeType.Http,
+                Scheme = "bearer",
+                BearerFormat = "JWT",
+                In = ParameterLocation.Header,
+                Description = "Enter your Auth0 JWT access token."
+            }
+        };
+
+        return Task.CompletedTask;
+    });
+
+    // 2. Apply Bearer security and 401 responses to authenticated operations only
+    options.AddOperationTransformer((operation, context, cancellationToken) =>
+    {
+        var metadata = context.Description.ActionDescriptor.EndpointMetadata;
+        var hasAuthorize = metadata.OfType<IAuthorizeData>().Any();
+        var isAnonymous = metadata.OfType<IAllowAnonymous>().Any();
+
+        if (hasAuthorize && !isAnonymous)
+        {
+            operation.Responses ??= [];
+            operation.Responses.TryAdd("401", new OpenApiResponse
+            {
+                Description = "Unauthorized"
+            });
+        }
+
+        return Task.CompletedTask;
+    });
+}

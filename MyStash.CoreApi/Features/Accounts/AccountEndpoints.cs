@@ -1,5 +1,5 @@
 using System.Security.Claims;
-using Asp.Versioning;
+using Asp.Versioning.Builder;
 using Microsoft.AspNetCore.OData;
 using MyStash.CoreApi.Extensions;
 
@@ -11,29 +11,33 @@ internal static class AccountEndpoints
     {
         public WebApplication MapAccounts()
         {
-            var versionSet = app.NewApiVersionSet()
-                .HasApiVersion(new ApiVersion(1, 0))
-                .ReportApiVersions()
-                .Build();
+            var builder = app.NewVersionedApi("Accounts");
+            app.MapAccountsV1(builder);
 
-            app.MapODataMetadata("api/core/odata/Accounts/$metadata", AccountODataModel.GetModel())
-                .WithApiVersionSet(versionSet)
-                .MapToApiVersion(new ApiVersion(1, 0))
-                .WithSummary("Get OData metadata");
+            return app;
+        }
 
-            app.MapGet("/api/core/odata/Accounts", (
+        private WebApplication MapAccountsV1(IVersionedEndpointRouteBuilder builder)
+        {
+            var group = builder
+                .MapGroup("/api/core/odata/Accounts")
+                .HasApiVersion(1.0)                
+                .RequireAuthorization(policy => policy.RequireAssertion(context =>
+                    !string.IsNullOrWhiteSpace(GetEmailAddress(context.User, (context.Resource as HttpContext)!.Audience))))
+                ;
+
+            group.MapODataMetadata("$metadata", AccountODataModel.GetModel())
+                .WithSummary("Get OData metadata")
+                .AllowAnonymous()
+                ;
+
+            group.MapGet("", (
                 HttpContext httpContext,
                 IAccountService accountService,
                 ClaimsPrincipal user) =>
             {
                 return accountService.GetAll(GetEmailAddress(user, httpContext.Audience)!);
             })
-            .RequireAuthorization(policy => policy.RequireAssertion(context =>
-                !string.IsNullOrWhiteSpace(GetEmailAddress(
-                    context.User,
-                    (context.Resource as HttpContext)!.Audience))))
-            .WithApiVersionSet(versionSet)
-            .MapToApiVersion(new ApiVersion(1, 0))
             .AddODataQueryEndpointFilter(_ => { }, _ => { })
             .WithODataOptions(options => options
                 .Select()
@@ -46,7 +50,8 @@ internal static class AccountEndpoints
             .WithSummary("Query accounts with OData")
             .WithDescription("Queries accounts linked to the authenticated user's email.")
             .Produces<IQueryable<AccountResponse>>(StatusCodes.Status200OK)
-            .Produces(StatusCodes.Status403Forbidden);
+            .Produces(StatusCodes.Status403Forbidden)
+            ;
 
             return app;
         }
