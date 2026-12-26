@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Antiforgery;
 using MyStash.WebGateway.Components;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -18,7 +19,33 @@ app.UseAntiforgery();
 
 app.MapRazorComponents<App>();
 
-app.MapReverseProxy(); // Forwards /api/* to BFF with all Set-Cookie & X-Forwarded-* headers intact
+ // Forwards /api/* to BFF with all Set-Cookie & X-Forwarded-* headers intact
+app.MapReverseProxy(proxyPipeline =>
+{
+    proxyPipeline.Use(async (context, next) =>
+    {
+        var path = context.Request.Path;
+        var verb = context.Request.Method;
+
+        if (verb == "POST" && !path.StartsWithSegments("/api/bff/callback") &&
+            !path.StartsWithSegments("/api/bff/login") &&
+            !path.StartsWithSegments("/api/bff/logout"))
+        {
+            // 1. Allow the request body stream to be read multiple times
+            context.Request.EnableBuffering();
+
+            // 2. Validate the anti-forgery token (this reads the form body)
+            var antiforgery = context.RequestServices.GetRequiredService<IAntiforgery>();
+            await antiforgery.ValidateRequestAsync(context);
+
+            // 3. Rewind the stream so YARP can forward the full body to the BFF
+            context.Request.Body.Position = 0;
+        }
+
+        await next();
+    });
+});
+
 app.MapDefaultEndpoints();
 
 app.Run();

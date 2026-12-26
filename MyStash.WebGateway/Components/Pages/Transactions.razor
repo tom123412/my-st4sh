@@ -20,6 +20,9 @@
               hx-target="#transactions-list"
               hx-swap="innerHTML"
               class="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4">
+
+            <AntiforgeryToken />
+
             <div id="accounts-list"
                  hx-get="/api/bff/fragments/accounts"
                  hx-vals='js:{accountId: new URL(window.location.href).searchParams.get("accountId")}'

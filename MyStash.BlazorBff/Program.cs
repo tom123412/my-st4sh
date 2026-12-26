@@ -1,7 +1,6 @@
 using Auth0.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.HttpOverrides;
 using MyStash.BlazorBff.Features.Accounts;
 using MyStash.BlazorBff.Features.Authentication;
 using MyStash.BlazorBff.Features.Transactions;
