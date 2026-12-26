@@ -92,6 +92,3 @@ if (app.Environment.IsDevelopment())
 
 app.Run();
 
-
-public record TableCopyPlan(string TargetTable, string SourceSelectSql, string[] TargetColumns);
-
