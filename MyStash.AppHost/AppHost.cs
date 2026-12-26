@@ -76,6 +76,7 @@ var azureSql = builder.AddAzureSqlServer("azuresql")
     {
         container
             .WithImageTag("2025-latest")
+            .WithLifetime(ContainerLifetime.Persistent)
             .WithDataVolume()
             .WithHostPort(14330)
             .WithPassword(sqlPassword)
