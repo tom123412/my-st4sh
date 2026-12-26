@@ -1,0 +1,25 @@
+@page "/logged-out"
+
+<PageTitle>Signed Out | MyStash</PageTitle>
+
+<main class="overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-slate-900/5">
+    <div class="px-6 py-12 text-center sm:px-8 sm:py-16">
+        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-600">
+            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
+            </svg>
+        </div>
+
+        <h1 class="mt-4 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">You've been signed out</h1>
+        <p class="mx-auto mt-2 max-w-md text-slate-600">
+            Your session has ended safely. Sign back in anytime to view your accounts and transactions.
+        </p>
+
+        <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <a href="/api/bff/login?returnUrl=%2F"
+               class="rounded-lg bg-sky-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-800 focus:outline-none focus:ring-2 focus:ring-sky-600/20">
+                Sign in again
+            </a>
+        </div>
+    </div>
+</main>

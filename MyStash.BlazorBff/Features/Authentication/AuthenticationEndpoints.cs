@@ -33,7 +33,7 @@ internal static class AuthenticationEndpoints
             app.MapPost("/api/bff/logout", async (HttpContext httpContext) =>
             {
                 var properties = new LogoutAuthenticationPropertiesBuilder()
-                    .WithRedirectUri("/")
+                    .WithRedirectUri("/logged-out")
                     .Build();
 
                 await httpContext.SignOutAsync(Auth0Constants.AuthenticationScheme, properties);
