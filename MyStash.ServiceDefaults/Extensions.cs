@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
@@ -22,6 +23,8 @@ public static class Extensions
         builder.ConfigureOpenTelemetry();
 
         builder.AddDefaultHealthChecks();
+
+        builder.AddForwardedHeaders();
 
         builder.Services.AddServiceDiscovery();
 
@@ -105,6 +108,23 @@ public static class Extensions
         return builder;
     }
 
+    public static TBuilder AddForwardedHeaders<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
+    {
+        // Inside MyStash.ServiceDefaults/Extensions.cs -> AddServiceDefaults()
+        if (builder.Environment.IsDevelopment())
+        {
+            builder.Services.Configure<ForwardedHeadersOptions>(options =>
+            {
+                options.ForwardedHeaders = ForwardedHeaders.XForwardedFor
+                                         | ForwardedHeaders.XForwardedProto
+                                         | ForwardedHeaders.XForwardedHost;
+                options.KnownIPNetworks.Clear();
+                options.KnownProxies.Clear();
+            });
+        }
+        return builder;
+    }
+
     public static WebApplication MapDefaultEndpoints(this WebApplication app)
     {
         // Adding health checks endpoints to applications in non-development environments has security implications.
@@ -119,6 +139,8 @@ public static class Extensions
             {
                 Predicate = r => r.Tags.Contains("live")
             }).AllowAnonymous();
+
+            app.UseForwardedHeaders();
         }
 
         return app;

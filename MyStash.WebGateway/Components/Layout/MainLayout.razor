@@ -1,0 +1,16 @@
+@inherits LayoutComponentBase
+
+<div class="mx-auto flex min-h-[calc(100vh-4rem)] max-w-5xl flex-col sm:min-h-[calc(100vh-6rem)]">
+    <nav class="mb-8 flex items-center justify-between gap-3">
+        <a href="/" class="font-semibold tracking-tight text-slate-800">MyStash</a>
+        <div hx-get="/api/bff/fragments/auth-actions" hx-trigger="load" hx-swap="innerHTML"></div>
+    </nav>
+
+    <div class="flex-1">
+        @Body
+    </div>
+
+    <footer class="mt-12 border-t border-slate-200 pt-6 text-center text-sm text-slate-500">
+        &copy; @DateTime.Now.Year MyStash. All rights reserved.
+    </footer>
+</div>

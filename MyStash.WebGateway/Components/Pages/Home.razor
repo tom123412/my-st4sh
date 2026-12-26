@@ -1,0 +1,28 @@
+@page "/"
+
+<PageTitle>Home | MyStash</PageTitle>
+
+<main class="overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-slate-900/5">
+    <header class="border-b border-slate-200 px-6 py-7 sm:px-8">
+        <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">Account summary</h1>
+        <p class="mt-2 text-slate-600">A snapshot of the balances across all your accounts.</p>
+    </header>
+
+    <section aria-label="Account balances" class="p-4 sm:p-6">
+        <div id="account-summary"
+             hx-get="/api/bff/fragments/account-summary"
+             hx-trigger="load"
+             hx-swap="innerHTML">
+            <p class="px-4 py-10 text-center text-sm text-slate-500">Loading your accounts...</p>
+        </div>
+    </section>
+</main>
+
+<section aria-label="Annual cash flow" class="mt-6">
+    <div id="annual-cash-flow"
+         hx-get="/api/bff/fragments/annual-cash-flow"
+         hx-trigger="load"
+         hx-swap="innerHTML">
+        <p class="rounded-2xl bg-white px-4 py-10 text-center text-sm text-slate-500 shadow-xl ring-1 ring-slate-900/5">Loading annual cash flow...</p>
+    </div>
+</section>

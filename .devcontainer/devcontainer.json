@@ -21,7 +21,7 @@
 	"remoteEnv": {
 		"SSL_CERT_DIR": "/usr/lib/ssl/certs:/home/vscode/.aspnet/dev-certs/trust"
 	},
-	"postStartCommand": "aspire certs trust --non-interactive",
+	"postStartCommand": "",
 	"portsAttributes": {
 		"4280": {
 			"label": "HTMX Frontend (SWA Proxy)",

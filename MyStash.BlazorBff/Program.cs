@@ -12,16 +12,6 @@ builder.AddServiceDefaults();
 
 builder.Services.AddRazorComponents();
 
-builder.Services.Configure<ForwardedHeadersOptions>(options =>
-{
-    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor 
-                             | ForwardedHeaders.XForwardedProto 
-                             | ForwardedHeaders.XForwardedHost;
-    options.ForwardLimit = 2; // Hop 1: ACA Envoy -> Hop 2: YARP WebGateway
-    options.KnownIPNetworks.Clear();
-    options.KnownProxies.Clear();
-});
-
 var auth0Authority = builder.Configuration["Auth0:Authority"];
 if (!Uri.TryCreate(auth0Authority, UriKind.Absolute, out var authorityUri)
     || authorityUri.Scheme != Uri.UriSchemeHttps)
@@ -87,7 +77,6 @@ builder.Services.AddHttpClient("CoreApiClient", client =>
 
 var app = builder.Build();
 
-app.UseForwardedHeaders();
 app.MapDefaultEndpoints();
 
 app
