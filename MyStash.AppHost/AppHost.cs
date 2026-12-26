@@ -149,12 +149,6 @@ var gateway = builder.AddDotnetProject("htmx-gateway", $"{gatewayProjectPath}/My
     .WaitFor(blazorBff)
     .WithExternalHttpEndpoints()
     ;
-
-if (builder.ExecutionContext.IsRunMode)
-{
-    // Keep your familiar localhost:4280 port in local dev
-    gateway.WithHttpEndpoint(port: 4280, isProxied: false, name: "local-http");
-}
 #pragma warning restore ASPIRECOMPUTE003
 
 builder.Build().Run();
