@@ -72,9 +72,9 @@ jobs:
             exit 1
           fi
 
-          echo "Deploying template: $MAIN_BICEP (from run ${{ steps.resolve-run.outputs.run_id }}) to resource group: ${{ vars.AZURE_RESOURCE_GROUP }}"
-          az deployment group create \
-            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+          echo "Deploying subscription-scoped template: $MAIN_BICEP (from run ${{ steps.resolve-run.outputs.run_id }})"
+          az deployment sub create \
+            --location "australiasoutheast" \
             --template-file "$MAIN_BICEP" \
             --parameters \
               auth0_client_secret="${{ secrets.AUTH0_CLIENT_SECRET }}"
