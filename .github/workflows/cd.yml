@@ -118,22 +118,18 @@ jobs:
 
           available = {"location": {"value": "australiasoutheast"}}
 
-          # Map main.bicep outputs (<module>_<field>) -> both <module>_<field> and <module>_outputs_<field>
           for k, v in sub_outputs.items():
               val = {"value": v["value"]}
               kl = k.lower()
               available[kl] = val
-              # Insert _outputs_ after known module prefixes
               for mod in ["my_stash", "coreapi_identity", "azuresql"]:
                   if kl.startswith(mod + "_"):
                       rest = kl[len(mod) + 1:]
                       available[f"{mod}_outputs_{rest}"] = val
 
-          # Default container port (8080 for .NET 8+ containers)
           for s in ["coreapi", "blazor-bff", "htmx-gateway"]:
               available[f"{s.replace('-', '_')}_containerport"] = {"value": 8080}
 
-          # Read pushed image tags from images.txt if present
           images_file = os.path.join(out_dir, "images.txt")
           if os.path.exists(images_file):
               with open(images_file) as imgf:
@@ -141,11 +137,9 @@ jobs:
                       img = line.strip()
                       if not img:
                           continue
-                      # Extract service name from ghcr.io/<owner>/<repo>/<svc>:<tag>
                       svc_name = img.rsplit("/", 1)[-1].split(":")[0].replace("-", "_").lower()
                       available[f"{svc_name}_containerimage"] = {"value": img}
 
-          # Load Auth0 environment variables/secrets
           for env_key, param_key in [
               ("AUTH0_CLIENT_SECRET", "auth0_client_secret"),
               ("AUTH0_AUTHORITY", "auth0_authority_value"),
@@ -181,4 +175,11 @@ jobs:
               --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
               --template-file "$APP_BICEP" \
               --parameters @/tmp/app-params.json
+          done
+
+          # 3. Delete the unused ACR created by main.bicep
+          ACRS=$(az acr list --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" --query "[].name" -o tsv)
+          for acr in $ACRS; do
+            echo "Deleting unused ACR: $acr"
+            az acr delete --name "$acr" --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" --yes
           done
