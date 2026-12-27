@@ -128,7 +128,7 @@ jobs:
                       available[f"{mod}_outputs_{rest}"] = val
 
           for s in ["coreapi", "blazor-bff", "htmx-gateway"]:
-              available[f"{s.replace('-', '_')}_containerport"] = {"value": 8080}
+              available[f"{s.replace('-', '_')}_containerport"] = {"value": "8080"}
 
           images_file = os.path.join(out_dir, "images.txt")
           if os.path.exists(images_file):
@@ -164,7 +164,7 @@ jobs:
 
           with open("/tmp/app-params.json", "w") as f:
               json.dump({
-                  "$schema": "https://azure.com",
+                  "$schema": "https://azure.com/schemas/2019-04-01/deploymentParameters.json#",
                   "contentVersion": "1.0.0.0",
                   "parameters": matched
               }, f)
