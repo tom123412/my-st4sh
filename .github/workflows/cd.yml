@@ -30,7 +30,7 @@ jobs:
           else
             RUN_ID=$(gh run list \
               --repo "${{ github.repository }}" \
-              --workflow "build-aspire.yml" \
+              --workflow "ci.yml" \
               --branch "main" \
               --status "success" \
               --limit 1 \
