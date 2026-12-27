@@ -42,19 +42,26 @@ jobs:
       - name: Restore and Build Solution
         run: dotnet build --configuration Release
 
-      # Invoke the local tool using `dotnet aspire`
-      - name: Push Container Images to GHCR
-        env:
-          Parameters__registry_endpoint: ghcr.io
-          Parameters__registry_repository: ${{ github.repository }}
-        run: dotnet aspire do push --apphost ./MyStash.AppHost/MyStash.AppHost.csproj --non-interactive
-
       - name: Generate Aspire Deployment Artifacts
         env:
           Parameters__registry_endpoint: ghcr.io
           Parameters__registry_repository: ${{ github.repository }}
         run: dotnet aspire publish --apphost ./MyStash.AppHost/MyStash.AppHost.csproj --output-path ./aspire-output --non-interactive
 
+      - name: Build Container Images
+        run: dotnet aspire do build --apphost ./MyStash.AppHost/MyStash.AppHost.csproj --non-interactive
+
+      - name: Tag and Push Container Images to GHCR
+        run: |
+          IMAGES=$(grep -rhoE 'ghcr\.io/[a-zA-Z0-9._/-]+:[a-zA-Z0-9._-]+' ./aspire-output | sort -u)
+          echo "Found images in aspire-output:"
+          echo "$IMAGES"
+          for full_img in $IMAGES; do
+            # Extracts the service name (e.g., coreapi) from ghcr.io/<repo>/<service>:<default-tag>
+            svc=$(echo "$full_img" | sed -E 's|.*/([^/:]+):.*|\1|')
+            docker tag "${svc}:latest" "$full_img"
+            docker push "$full_img"
+          done
       - name: Upload Deployment Artifacts
         uses: actions/upload-artifact@v7
         with:
