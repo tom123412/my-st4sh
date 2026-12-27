@@ -65,6 +65,8 @@ jobs:
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
       - name: Deploy Aspire Bicep to Azure Container Apps
+        env:
+          AUTH0_CLIENT_SECRET: ${{ secrets.AUTH0_CLIENT_SECRET }}
         run: |
           MAIN_BICEP=$(find ./aspire-output -maxdepth 2 -name "main.bicep" | head -n 1)
           if [[ -z "$MAIN_BICEP" ]]; then
@@ -72,33 +74,77 @@ jobs:
             exit 1
           fi
 
+          OUT_DIR=$(dirname "$MAIN_BICEP")
+
           PRINCIPAL_ID=$(az ad sp show --id "${{ secrets.AZURE_CLIENT_ID }}" --query id -o tsv)
 
-          echo "Deploying template: $MAIN_BICEP (from run ${{ steps.resolve-run.outputs.run_id }})"
+          # 1. Deploy subscription-scoped shared infrastructure
+          echo "1. Deploying shared infrastructure: $MAIN_BICEP"
           az deployment sub create \
+            --name "aspire-infra-${{ steps.resolve-run.outputs.run_id }}" \
             --location "australiasoutheast" \
             --template-file "$MAIN_BICEP" \
             --parameters \
               location="australiasoutheast" \
               resourceGroupName="${{ vars.AZURE_RESOURCE_GROUP }}" \
-              principalId="$PRINCIPAL_ID"
+              principalId="$PRINCIPAL_ID" \
+            --query "properties.outputs" \
+            -o json > /tmp/sub-outputs.json
 
-      - name: Set Auth0 Client Secret in Azure Key Vault
-        run: |
-          # Find the Key Vault provisioned by Aspire in the resource group
-          KV_NAME=$(az keyvault list --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" --query "[0].name" -o tsv)
-          if [[ -z "$KV_NAME" ]]; then
-            echo "Error: Could not find Key Vault in ${{ vars.AZURE_RESOURCE_GROUP }}"
-            exit 1
-          fi
+          # 2. Deploy each Container App module in dependency order
+          for svc in coreapi blazor-bff htmx-gateway; do
+            APP_BICEP="$OUT_DIR/$svc/$svc.bicep"
+            if [[ ! -f "$APP_BICEP" ]]; then
+              echo "Skipping $svc ($APP_BICEP not found)"
+              continue
+            fi
 
-          # Find the secret name matching auth0 (e.g., auth0-client-secret)
-          SECRET_NAME=$(az keyvault secret list --vault-name "$KV_NAME" --query "[?contains(name, 'auth0')].name | [0]" -o tsv)
-          SECRET_NAME=${SECRET_NAME:-auth0-client-secret}
+            echo "2. Deploying Container App: $svc ($APP_BICEP)"
+            az bicep build --file "$APP_BICEP" --stdout > /tmp/compiled-app.json
 
-          echo "Updating Key Vault secret '$SECRET_NAME' in '$KV_NAME'..."
-          az keyvault secret set \
-            --vault-name "$KV_NAME" \
-            --name "$SECRET_NAME" \
-            --value "${{ secrets.AUTH0_CLIENT_SECRET }}" \
-            --output none
+            python3 - << 'PY'
+          import json, os
+
+          with open("/tmp/compiled-app.json") as f:
+              template_params = json.load(f).get("parameters", {})
+
+          with open("/tmp/sub-outputs.json") as f:
+              sub_outputs = json.load(f)
+
+          available = {k.lower(): {"value": v["value"]} for k, v in sub_outputs.items()}
+          available["auth0_client_secret"] = {"value": os.environ["AUTH0_CLIENT_SECRET"]}
+          available["location"] = {"value": "australiasoutheast"}
+
+          matched = {}
+          missing_required = []
+          for param_name, meta in template_params.items():
+              key = param_name.lower()
+              if key in available:
+                  matched[param_name] = available[key]
+              elif "defaultValue" not in meta:
+                  missing_required.append(param_name)
+
+          if missing_required:
+              raise SystemExit(f"Missing required parameters for {os.environ.get('SVC')}: {missing_required}")
+
+          with open("/tmp/app-params.json", "w") as f:
+              json.dump({
+                  "$schema": "https://azure.com",
+                  "contentVersion": "1.0.0.0",
+                  "parameters": matched
+              }, f)
+          PY
+
+            az deployment group create \
+              --name "aspire-$svc-${{ steps.resolve-run.outputs.run_id }}" \
+              --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+              --template-file "$APP_BICEP" \
+              --parameters @/tmp/app-params.json
+          done
+
+          # 3. Clean up any ACR provisioned in the resource group (since images come from GHCR)
+          ACRS=$(az acr list --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" --query "[].name" -o tsv)
+          for acr in $ACRS; do
+            echo "Deleting unused ACR: $acr"
+            az acr delete --name "$acr" --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" --yes
+          done
