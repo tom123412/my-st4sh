@@ -120,7 +120,7 @@ public static class Extensions
                                          | ForwardedHeaders.XForwardedHost;
                 
                 // 1 (Frontend ACA Envoy) + 1 (Frontend Reverse Proxy) = 2 hops
-                options.ForwardLimit = 2;
+                options.ForwardLimit = null;
 
                 options.KnownIPNetworks.Clear();
                 options.KnownProxies.Clear();
@@ -131,6 +131,8 @@ public static class Extensions
 
     public static WebApplication MapDefaultEndpoints(this WebApplication app)
     {
+        app.UseForwardedHeaders();
+
         // Adding health checks endpoints to applications in non-development environments has security implications.
         // See https://aka.ms/aspire/healthchecks for details before enabling these endpoints in non-development environments.
         if (app.Environment.IsDevelopment())
@@ -144,8 +146,6 @@ public static class Extensions
                 Predicate = r => r.Tags.Contains("live")
             }).AllowAnonymous();
         }
-
-        app.UseForwardedHeaders();
 
         return app;
     }
