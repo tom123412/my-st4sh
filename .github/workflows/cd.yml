@@ -78,9 +78,6 @@ jobs:
           fi
 
           OUT_DIR=$(dirname "$MAIN_BICEP")
-          echo "Files in $OUT_DIR:"
-          find "$OUT_DIR" -maxdepth 2
-
           PRINCIPAL_ID=$(az ad sp show --id "${{ secrets.AZURE_CLIENT_ID }}" --query id -o tsv)
 
           # 1. Deploy subscription-scoped shared infrastructure
@@ -96,9 +93,6 @@ jobs:
             --query "properties.outputs" \
             -o json > /tmp/sub-outputs.json
 
-          echo "Captured main.bicep output keys:"
-          python3 -c 'import json; print(list(json.load(open("/tmp/sub-outputs.json")).keys()))'
-
           # 2. Deploy each Container App module in dependency order
           for svc in coreapi blazor-bff htmx-gateway; do
             APP_BICEP="$OUT_DIR/$svc/$svc.bicep"
@@ -107,12 +101,11 @@ jobs:
               continue
             fi
 
-            cp "$OUT_DIR/bicepconfig.json" "$OUT_DIR/$svc/bicepconfig.json"
             echo "2. Deploying Container App: $svc ($APP_BICEP)"
             az bicep build --file "$APP_BICEP" --stdout > /tmp/compiled-app.json
 
             SVC="$svc" OUT_DIR="$OUT_DIR" python3 - << 'PY'
-          import json, os, glob
+          import json, os
 
           svc = os.environ["SVC"]
           out_dir = os.environ["OUT_DIR"]
@@ -123,10 +116,36 @@ jobs:
           with open("/tmp/sub-outputs.json") as f:
               sub_outputs = json.load(f)
 
-          available = {k.lower(): {"value": v["value"]} for k, v in sub_outputs.items()}
-          available["location"] = {"value": "australiasoutheast"}
+          available = {"location": {"value": "australiasoutheast"}}
 
-          # Load non-secret env vars if set
+          # Map main.bicep outputs (<module>_<field>) -> both <module>_<field> and <module>_outputs_<field>
+          for k, v in sub_outputs.items():
+              val = {"value": v["value"]}
+              kl = k.lower()
+              available[kl] = val
+              # Insert _outputs_ after known module prefixes
+              for mod in ["my_stash", "coreapi_identity", "azuresql"]:
+                  if kl.startswith(mod + "_"):
+                      rest = kl[len(mod) + 1:]
+                      available[f"{mod}_outputs_{rest}"] = val
+
+          # Default container port (8080 for .NET 8+ containers)
+          for s in ["coreapi", "blazor-bff", "htmx-gateway"]:
+              available[f"{s.replace('-', '_')}_containerport"] = {"value": 8080}
+
+          # Read pushed image tags from images.txt if present
+          images_file = os.path.join(out_dir, "images.txt")
+          if os.path.exists(images_file):
+              with open(images_file) as imgf:
+                  for line in imgf:
+                      img = line.strip()
+                      if not img:
+                          continue
+                      # Extract service name from ghcr.io/<owner>/<repo>/<svc>:<tag>
+                      svc_name = img.rsplit("/", 1)[-1].split(":")[0].replace("-", "_").lower()
+                      available[f"{svc_name}_containerimage"] = {"value": img}
+
+          # Load Auth0 environment variables/secrets
           for env_key, param_key in [
               ("AUTH0_CLIENT_SECRET", "auth0_client_secret"),
               ("AUTH0_AUTHORITY", "auth0_authority_value"),
@@ -135,27 +154,6 @@ jobs:
           ]:
               if os.environ.get(env_key):
                   available[param_key] = {"value": os.environ[env_key]}
-
-          # Parse any manifest JSON in OUT_DIR to resolve containerImage, containerPort, and parameter values
-          for manifest_path in glob.glob(os.path.join(out_dir, "*.json")):
-              try:
-                  with open(manifest_path) as mf:
-                      manifest = json.load(mf)
-                  resources = manifest.get("resources", {})
-                  for res_name, res in resources.items():
-                      prefix = res_name.replace("-", "_").lower()
-                      if "image" in res:
-                          available[f"{prefix}_containerimage"] = {"value": res["image"]}
-                      # Check bindings for targetPort
-                      for b in res.get("bindings", {}).values():
-                          if "targetPort" in b:
-                              available[f"{prefix}_containerport"] = {"value": b["targetPort"]}
-                              break
-                      # Check parameter values
-                      if res.get("type") == "parameter.v0" and "value" in res:
-                          available[f"{prefix}_value"] = {"value": res["value"]}
-              except Exception:
-                  pass
 
           matched = {}
           missing_required = []
