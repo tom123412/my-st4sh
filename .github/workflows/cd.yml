@@ -82,3 +82,23 @@ jobs:
               location="australiasoutheast" \
               resourceGroupName="${{ vars.AZURE_RESOURCE_GROUP }}" \
               principalId="$PRINCIPAL_ID"
+
+      - name: Set Auth0 Client Secret in Azure Key Vault
+        run: |
+          # Find the Key Vault provisioned by Aspire in the resource group
+          KV_NAME=$(az keyvault list --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" --query "[0].name" -o tsv)
+          if [[ -z "$KV_NAME" ]]; then
+            echo "Error: Could not find Key Vault in ${{ vars.AZURE_RESOURCE_GROUP }}"
+            exit 1
+          fi
+
+          # Find the secret name matching auth0 (e.g., auth0-client-secret)
+          SECRET_NAME=$(az keyvault secret list --vault-name "$KV_NAME" --query "[?contains(name, 'auth0')].name | [0]" -o tsv)
+          SECRET_NAME=${SECRET_NAME:-auth0-client-secret}
+
+          echo "Updating Key Vault secret '$SECRET_NAME' in '$KV_NAME'..."
+          az keyvault secret set \
+            --vault-name "$KV_NAME" \
+            --name "$SECRET_NAME" \
+            --value "${{ secrets.AUTH0_CLIENT_SECRET }}" \
+            --output none
