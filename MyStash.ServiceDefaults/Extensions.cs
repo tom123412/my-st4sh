@@ -120,7 +120,7 @@ public static class Extensions
                                          | ForwardedHeaders.XForwardedHost;
                 
                 // 1 (Frontend ACA Envoy) + 1 (Frontend Reverse Proxy) = 2 hops
-                options.ForwardLimit = 2;
+                options.ForwardLimit = null;
 
                 options.KnownIPNetworks.Clear();
                 options.KnownProxies.Clear();
