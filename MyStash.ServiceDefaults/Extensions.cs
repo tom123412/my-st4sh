@@ -111,21 +111,19 @@ public static class Extensions
     public static TBuilder AddForwardedHeaders<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
         // Inside MyStash.ServiceDefaults/Extensions.cs -> AddServiceDefaults()
-        if (builder.Environment.IsDevelopment())
+        builder.Services.Configure<ForwardedHeadersOptions>(options =>
         {
-            builder.Services.Configure<ForwardedHeadersOptions>(options =>
-            {
-                options.ForwardedHeaders = ForwardedHeaders.XForwardedFor
-                                         | ForwardedHeaders.XForwardedProto
-                                         | ForwardedHeaders.XForwardedHost;
-                
-                // 1 (Frontend ACA Envoy) + 1 (Frontend Reverse Proxy) = 2 hops
-                options.ForwardLimit = null;
+            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor
+                                        | ForwardedHeaders.XForwardedProto
+                                        | ForwardedHeaders.XForwardedHost;
+            
+            // 1 (Frontend ACA Envoy) + 1 (Frontend Reverse Proxy) = 2 hops
+            options.ForwardLimit = null;
 
-                options.KnownIPNetworks.Clear();
-                options.KnownProxies.Clear();
-            });
-        }
+            options.KnownIPNetworks.Clear();
+            options.KnownProxies.Clear();
+        });
+
         return builder;
     }
 
