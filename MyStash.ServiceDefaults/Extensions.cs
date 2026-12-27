@@ -118,6 +118,10 @@ public static class Extensions
                 options.ForwardedHeaders = ForwardedHeaders.XForwardedFor
                                          | ForwardedHeaders.XForwardedProto
                                          | ForwardedHeaders.XForwardedHost;
+                
+                // 1 (Frontend ACA Envoy) + 1 (Frontend Reverse Proxy) = 2 hops
+                options.ForwardLimit = 2;
+
                 options.KnownIPNetworks.Clear();
                 options.KnownProxies.Clear();
             });
