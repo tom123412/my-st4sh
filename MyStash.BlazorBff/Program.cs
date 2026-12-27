@@ -76,6 +76,18 @@ builder.Services.AddHttpClient("CoreApiClient", client =>
 
 var app = builder.Build();
 
+app.Use(async (context, next) =>
+{
+    var logger = context.RequestServices.GetRequiredService<ILogger<Program>>();
+    logger.LogInformation(
+        "Raw Headers -> Host: {Host} | X-Forwarded-Host: {XFHost} | X-Forwarded-For: {XFFor} | X-Forwarded-Proto: {XFProto}",
+        context.Request.Host,
+        context.Request.Headers["X-Forwarded-Host"].ToString(),
+        context.Request.Headers["X-Forwarded-For"].ToString(),
+        context.Request.Headers["X-Forwarded-Proto"].ToString());
+    await next();
+});
+
 app.MapDefaultEndpoints();
 
 app
