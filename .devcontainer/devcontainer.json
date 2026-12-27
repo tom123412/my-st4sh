@@ -43,7 +43,8 @@
 			"extensions": [
 				"microsoft-aspire.aspire-vscode",
 				"ms-dotnettools.csdevkit",
-				"ms-mssql.mssql"
+				"ms-mssql.mssql",
+				"GitHub.vscode-github-actions"
 			]
 		}
 	}

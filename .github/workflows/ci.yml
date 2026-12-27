@@ -1,0 +1,57 @@
+name: Build and Publish Aspire Artifacts
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      # Restores the pinned Aspire.Cli version from .config/dotnet-tools.json
+      - name: Restore .NET Local Tools
+        run: dotnet tool restore
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Restore and Build Solution
+        run: dotnet build --configuration Release
+
+      # Invoke the local tool using `dotnet aspire`
+      - name: Push Container Images to GHCR
+        env:
+          Parameters__registry_endpoint: ghcr.io
+          Parameters__registry_repository: ${{ github.repository }}
+        run: dotnet aspire do push --apphost ./src/YourApp.AppHost/YourApp.AppHost.csproj --non-interactive
+
+      - name: Generate Aspire Deployment Artifacts
+        env:
+          Parameters__registry_endpoint: ghcr.io
+          Parameters__registry_repository: ${{ github.repository }}
+        run: dotnet aspire publish --apphost ./src/YourApp.AppHost/YourApp.AppHost.csproj --output-path ./aspire-output --non-interactive
+
+      - name: Upload Deployment Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: aspire-deployment-artifacts
+          path: ./aspire-output
+          retention-days: 14
