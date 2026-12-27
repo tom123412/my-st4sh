@@ -67,6 +67,9 @@ jobs:
       - name: Deploy Aspire Bicep to Azure Container Apps
         env:
           AUTH0_CLIENT_SECRET: ${{ secrets.AUTH0_CLIENT_SECRET }}
+          AUTH0_AUTHORITY: ${{ vars.AUTH0_AUTHORITY }}
+          AUTH0_AUDIENCE: ${{ vars.AUTH0_AUDIENCE }}
+          AUTH0_CLIENT_ID: ${{ vars.AUTH0_CLIENT_ID }}
         run: |
           MAIN_BICEP=$(find ./aspire-output -maxdepth 2 -name "main.bicep" | head -n 1)
           if [[ -z "$MAIN_BICEP" ]]; then
@@ -75,6 +78,8 @@ jobs:
           fi
 
           OUT_DIR=$(dirname "$MAIN_BICEP")
+          echo "Files in $OUT_DIR:"
+          find "$OUT_DIR" -maxdepth 2
 
           PRINCIPAL_ID=$(az ad sp show --id "${{ secrets.AZURE_CLIENT_ID }}" --query id -o tsv)
 
@@ -91,6 +96,9 @@ jobs:
             --query "properties.outputs" \
             -o json > /tmp/sub-outputs.json
 
+          echo "Captured main.bicep output keys:"
+          python3 -c 'import json; print(list(json.load(open("/tmp/sub-outputs.json")).keys()))'
+
           # 2. Deploy each Container App module in dependency order
           for svc in coreapi blazor-bff htmx-gateway; do
             APP_BICEP="$OUT_DIR/$svc/$svc.bicep"
@@ -99,11 +107,15 @@ jobs:
               continue
             fi
 
+            cp "$OUT_DIR/bicepconfig.json" "$OUT_DIR/$svc/bicepconfig.json"
             echo "2. Deploying Container App: $svc ($APP_BICEP)"
             az bicep build --file "$APP_BICEP" --stdout > /tmp/compiled-app.json
 
-            python3 - << 'PY'
-          import json, os
+            SVC="$svc" OUT_DIR="$OUT_DIR" python3 - << 'PY'
+          import json, os, glob
+
+          svc = os.environ["SVC"]
+          out_dir = os.environ["OUT_DIR"]
 
           with open("/tmp/compiled-app.json") as f:
               template_params = json.load(f).get("parameters", {})
@@ -112,8 +124,38 @@ jobs:
               sub_outputs = json.load(f)
 
           available = {k.lower(): {"value": v["value"]} for k, v in sub_outputs.items()}
-          available["auth0_client_secret"] = {"value": os.environ["AUTH0_CLIENT_SECRET"]}
           available["location"] = {"value": "australiasoutheast"}
+
+          # Load non-secret env vars if set
+          for env_key, param_key in [
+              ("AUTH0_CLIENT_SECRET", "auth0_client_secret"),
+              ("AUTH0_AUTHORITY", "auth0_authority_value"),
+              ("AUTH0_AUDIENCE", "auth0_audience_value"),
+              ("AUTH0_CLIENT_ID", "auth0_client_id_value"),
+          ]:
+              if os.environ.get(env_key):
+                  available[param_key] = {"value": os.environ[env_key]}
+
+          # Parse any manifest JSON in OUT_DIR to resolve containerImage, containerPort, and parameter values
+          for manifest_path in glob.glob(os.path.join(out_dir, "*.json")):
+              try:
+                  with open(manifest_path) as mf:
+                      manifest = json.load(mf)
+                  resources = manifest.get("resources", {})
+                  for res_name, res in resources.items():
+                      prefix = res_name.replace("-", "_").lower()
+                      if "image" in res:
+                          available[f"{prefix}_containerimage"] = {"value": res["image"]}
+                      # Check bindings for targetPort
+                      for b in res.get("bindings", {}).values():
+                          if "targetPort" in b:
+                              available[f"{prefix}_containerport"] = {"value": b["targetPort"]}
+                              break
+                      # Check parameter values
+                      if res.get("type") == "parameter.v0" and "value" in res:
+                          available[f"{prefix}_value"] = {"value": res["value"]}
+              except Exception:
+                  pass
 
           matched = {}
           missing_required = []
@@ -125,7 +167,8 @@ jobs:
                   missing_required.append(param_name)
 
           if missing_required:
-              raise SystemExit(f"Missing required parameters for {os.environ.get('SVC')}: {missing_required}")
+              print("Available keys:", sorted(available.keys()))
+              raise SystemExit(f"Missing required parameters for {svc}: {missing_required}")
 
           with open("/tmp/app-params.json", "w") as f:
               json.dump({
@@ -140,11 +183,4 @@ jobs:
               --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
               --template-file "$APP_BICEP" \
               --parameters @/tmp/app-params.json
-          done
-
-          # 3. Clean up any ACR provisioned in the resource group (since images come from GHCR)
-          ACRS=$(az acr list --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" --query "[].name" -o tsv)
-          for acr in $ACRS; do
-            echo "Deleting unused ACR: $acr"
-            az acr delete --name "$acr" --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" --yes
           done
