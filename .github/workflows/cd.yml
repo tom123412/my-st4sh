@@ -1,0 +1,80 @@
+name: Deploy Aspire Artifacts to Azure
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: 'Build Run ID (leave blank for latest successful build on main)'
+        required: false
+        type: string
+
+permissions:
+  id-token: write   # Required for Azure OIDC login
+  contents: read
+  actions: read     # Required to query workflow runs and download artifacts
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Resolve Build Run ID
+        id: resolve-run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ -n "${{ inputs.build_run_id }}" ]]; then
+            RUN_ID="${{ inputs.build_run_id }}"
+            echo "Using manually provided build run ID: $RUN_ID"
+          else
+            RUN_ID=$(gh run list \
+              --repo "${{ github.repository }}" \
+              --workflow "build-aspire.yml" \
+              --branch "main" \
+              --status "success" \
+              --limit 1 \
+              --json databaseId \
+              --jq '.[0].databaseId')
+
+            if [[ -z "$RUN_ID" || "$RUN_ID" == "null" ]]; then
+              echo "Error: No successful run found for build-aspire.yml on main."
+              exit 1
+            fi
+            echo "Resolved latest successful build run ID: $RUN_ID"
+          fi
+          echo "run_id=$RUN_ID" >> $GITHUB_OUTPUT
+
+      - name: Download Aspire Deployment Artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: aspire-deployment-artifacts
+          path: ./aspire-output
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ steps.resolve-run.outputs.run_id }}
+
+      - name: Inspect Downloaded Artifacts
+        run: ls -laR ./aspire-output
+
+      - name: Log in to Azure (OIDC)
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy Aspire Bicep to Azure Container Apps
+        run: |
+          MAIN_BICEP=$(find ./aspire-output -maxdepth 2 -name "main.bicep" | head -n 1)
+          if [[ -z "$MAIN_BICEP" ]]; then
+            echo "Error: Could not find main.bicep in ./aspire-output"
+            exit 1
+          fi
+
+          echo "Deploying template: $MAIN_BICEP (from run ${{ steps.resolve-run.outputs.run_id }}) to resource group: ${{ vars.AZURE_RESOURCE_GROUP }}"
+          az deployment group create \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+            --template-file "$MAIN_BICEP" \
+            --parameters \
+              auth0_client_secret="${{ secrets.AUTH0_CLIENT_SECRET }}"

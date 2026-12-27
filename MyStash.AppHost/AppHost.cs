@@ -69,10 +69,13 @@ var auth0Authority = builder.AddParameter("auth0-authority");
 var auth0Audience = builder.AddParameter("auth0-audience");
 var auth0ClientId = builder.AddParameter("auth0-client-id");
 var auth0ClientSecret = builder.AddParameter("auth0-client-secret", secret: true);
-var sqlPassword = builder.AddParameter("sqlpassword", secret: true);
 
-var azureSql = builder.AddAzureSqlServer("azuresql")
-    .RunAsContainer(container =>
+var azureSql = builder.AddAzureSqlServer("azuresql");
+
+if (builder.ExecutionContext.IsRunMode)
+{
+    var sqlPassword = builder.AddParameter("sqlpassword", secret: true);
+    azureSql.RunAsContainer(container =>
     {
         container
             .WithImageTag("2025-latest")
@@ -82,6 +85,7 @@ var azureSql = builder.AddAzureSqlServer("azuresql")
             .WithPassword(sqlPassword)
             ;
     });
+}
 
 var appDb = azureSql.AddDatabase("appdb");
 
