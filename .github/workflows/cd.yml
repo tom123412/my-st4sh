@@ -72,9 +72,13 @@ jobs:
             exit 1
           fi
 
-          echo "Deploying subscription-scoped template: $MAIN_BICEP (from run ${{ steps.resolve-run.outputs.run_id }})"
+          PRINCIPAL_ID=$(az ad sp show --id "${{ secrets.AZURE_CLIENT_ID }}" --query id -o tsv)
+
+          echo "Deploying template: $MAIN_BICEP (from run ${{ steps.resolve-run.outputs.run_id }})"
           az deployment sub create \
             --location "australiasoutheast" \
             --template-file "$MAIN_BICEP" \
             --parameters \
-              auth0_client_secret="${{ secrets.AUTH0_CLIENT_SECRET }}"
+              location="australiasoutheast" \
+              resourceGroupName="${{ vars.AZURE_RESOURCE_GROUP }}" \
+              principalId="$PRINCIPAL_ID"
