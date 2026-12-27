@@ -47,13 +47,13 @@ jobs:
         env:
           Parameters__registry_endpoint: ghcr.io
           Parameters__registry_repository: ${{ github.repository }}
-        run: dotnet aspire do push --apphost ./src/YourApp.AppHost/YourApp.AppHost.csproj --non-interactive
+        run: dotnet aspire do push --apphost ./MyStash.AppHost/MyStash.AppHost.csproj --non-interactive
 
       - name: Generate Aspire Deployment Artifacts
         env:
           Parameters__registry_endpoint: ghcr.io
           Parameters__registry_repository: ${{ github.repository }}
-        run: dotnet aspire publish --apphost ./src/YourApp.AppHost/YourApp.AppHost.csproj --output-path ./aspire-output --non-interactive
+        run: dotnet aspire publish --apphost ./MyStash.AppHost/MyStash.AppHost.csproj --output-path ./aspire-output --non-interactive
 
       - name: Upload Deployment Artifacts
         uses: actions/upload-artifact@v7
