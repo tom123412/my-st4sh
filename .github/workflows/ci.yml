@@ -16,6 +16,11 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 1 # Keeps .git available so Source Link appends +<commit-hash>
+
+      - name: Set Build Version
+        run: echo "VersionPrefix=$(date -u +'%Y.%m').${{ github.run_number }}" >> $GITHUB_ENV
 
       - name: Setup .NET 11
         uses: actions/setup-dotnet@v6
@@ -53,7 +58,8 @@ jobs:
       - name: Tag and Push Container Images to GHCR
         run: |
           REPO_LOWER="${GITHUB_REPOSITORY,,}"
-          TAG="aspire-deploy-$(date -u +%Y%m%d%H%M%S)"
+          SHORT_SHA="${GITHUB_SHA::7}"
+          TAG="${VersionPrefix}-${SHORT_SHA}" # e.g., 2026.12.42-a1b2c3d (Docker tags don't allow '+')
           : > ./aspire-output/images.txt
           for svc in coreapi blazor-bff htmx-gateway; do
             FULL_IMG="ghcr.io/${REPO_LOWER}/${svc}:${TAG}"
