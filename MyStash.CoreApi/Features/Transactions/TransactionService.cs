@@ -1,9 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using MyStash.CoreApi.Data;
 using MyStash.CoreApi.Features.Accounts;
-using CreateTransactionRequestV1 = MyStash.CoreApi.Features.Transactions.V1.CreateTransactionRequest;
 using CreateTransactionRequestV2 = MyStash.CoreApi.Features.Transactions.V1.CreateTransactionRequest;
-using TransactionResponseV1 = MyStash.CoreApi.Features.Transactions.V1.TransactionResponse;
 using TransactionResponseV2 = MyStash.CoreApi.Features.Transactions.V1.TransactionResponse;
 
 
@@ -43,8 +41,8 @@ internal sealed class TransactionService(MyStashDbContext dbContext) : ITransact
             .SingleOrDefaultAsync(transaction => transaction.Id == id, cancellationToken);
     }
 
-    public async Task<TransactionResponseV1?> CreateAsync(
-        CreateTransactionRequestV1 request,
+    public async Task<TransactionResponseV2?> CreateAsync(
+        CreateTransactionRequestV2 request,
         string emailAddress,
         CancellationToken cancellationToken)
     {

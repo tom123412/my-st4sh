@@ -1,6 +1,4 @@
-using CreateTransactionRequestV1 = MyStash.CoreApi.Features.Transactions.V1.CreateTransactionRequest;
 using CreateTransactionRequestV2 = MyStash.CoreApi.Features.Transactions.V1.CreateTransactionRequest;
-using TransactionResponseV1 = MyStash.CoreApi.Features.Transactions.V1.TransactionResponse;
 using TransactionResponseV2 = MyStash.CoreApi.Features.Transactions.V1.TransactionResponse;
 
 namespace MyStash.CoreApi.Features.Transactions;
@@ -16,8 +14,8 @@ internal interface ITransactionService
         string emailAddress,
         CancellationToken cancellationToken);
 
-    Task<TransactionResponseV1?> CreateAsync(
-        CreateTransactionRequestV1 request,
+    Task<TransactionResponseV2?> CreateAsync(
+        CreateTransactionRequestV2 request,
         string emailAddress,
         CancellationToken cancellationToken);
 

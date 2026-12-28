@@ -45,9 +45,21 @@ internal static class TransactionEndpoints
                 ClaimsPrincipal user,
                 CancellationToken cancellationToken) =>
             {
-                return transactionService.GetAll(
+                var v2Transactions = transactionService.GetAll(
                     GetEmailAddress(user, httpContext.Audience)!,
                     cancellationToken);
+
+                return v2Transactions.Select(transaction => new TransactionResponseV1
+                {
+                    Id = transaction.Id,
+                    Date = transaction.Date,
+                    Amount = transaction.Amount,
+                    IsExempt = transaction.IsExempt,
+                    Balance = transaction.Balance,
+                    CategoryName = transaction.CategoryName,
+                    CategoryTypeName = transaction.CategoryTypeName,
+                    AccountId = transaction.AccountId
+                });
             })
             .AddODataQueryEndpointFilter(_ => { }, _ => { })
             .WithODataOptions(options => options
@@ -71,13 +83,13 @@ internal static class TransactionEndpoints
                 ClaimsPrincipal user,
                 CancellationToken cancellationToken) =>
             {
-                var transaction = await transactionService.GetByIdAsync(
+                var v2Transaction = await transactionService.GetByIdAsync(
                     id,
                     GetEmailAddress(user, httpContext.Audience)!,
                     cancellationToken);
-                return transaction is null
+                return v2Transaction is null
                     ? TypedResults.NotFound()
-                    : TypedResults.Ok(transaction);
+                    : TypedResults.Ok(v2Transaction);
             })
             .WithSummary("Get a transaction by ID")
             .WithDescription("Returns a transaction only if its account is linked to the authenticated user's email.")
@@ -117,15 +129,23 @@ internal static class TransactionEndpoints
                 ClaimsPrincipal user,
                 CancellationToken cancellationToken) =>
             {
-                var transaction = await transactionService.CreateAsync(
-                    request,
+                var v2Request = new CreateTransactionRequestV2
+                {
+                    Date = request.Date,
+                    Amount = request.Amount,
+                    IsExempt = request.IsExempt,
+                    AccountId = request.AccountId,
+                    CategoryTypeName = request.CategoryTypeName
+                };
+                var v2Transaction = await transactionService.CreateAsync(
+                    v2Request,
                     GetEmailAddress(user, httpContext.Audience)!,
                     cancellationToken);
-                return transaction is null
+                return v2Transaction is null
                     ? TypedResults.NotFound()
                     : TypedResults.Created(
-                        $"/api/core/odata/Transactions({transaction.Id})",
-                        transaction);
+                        $"/api/core/odata/Transactions({v2Transaction.Id})",
+                        v2Transaction);
             })
             .WithSummary("Create a transaction")
             .WithDescription("Creates a transaction for an active category and an account linked to the authenticated user's email.")
