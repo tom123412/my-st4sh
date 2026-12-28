@@ -16,8 +16,11 @@
 		"memory": "8gb",
 		"storage": "32gb"
 	},
-	"forwardPorts": [4280],
-	"postCreateCommand": "dotnet tool restore && dotnet restore && sudo dotnet new install Aspire.ProjectTemplates && curl -sLO https://github.com/tailwindlabs/tailwindcss/releases/latest/download/tailwindcss-linux-x64 && chmod +x tailwindcss-linux-x64 && sudo mv tailwindcss-linux-x64 /usr/local/bin/tailwindcss",
+	"forwardPorts": [
+		4280
+	],
+	"onCreateCommand": "aspire setup && curl -fsSL https://github.com/tailwindlabs/tailwindcss/releases/latest/download/tailwindcss-linux-x64 -o /tmp/tailwindcss && chmod +x /tmp/tailwindcss && sudo mv /tmp/tailwindcss /usr/local/bin/tailwindcss",
+	"postCreateCommand": "dotnet tool restore && dotnet restore",
 	"remoteEnv": {
 		"SSL_CERT_DIR": "/usr/lib/ssl/certs:/home/vscode/.aspnet/dev-certs/trust"
 	},
