@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace MyStash.CoreApi.Features.Transactions;
+namespace MyStash.CoreApi.Features.Transactions.V1;
 
 /// <summary>Payload for creating a transaction on an account the user can access.</summary>
 internal sealed record CreateTransactionRequest

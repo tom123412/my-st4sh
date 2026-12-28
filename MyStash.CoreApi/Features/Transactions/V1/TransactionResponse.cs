@@ -1,4 +1,4 @@
-namespace MyStash.CoreApi.Features.Transactions;
+namespace MyStash.CoreApi.Features.Transactions.V1;
 
 /// <summary>Represents a transaction returned by the API.</summary>
 internal sealed record TransactionResponse

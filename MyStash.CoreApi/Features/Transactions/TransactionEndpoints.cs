@@ -1,9 +1,14 @@
 using System.Security.Claims;
-using Asp.Versioning;
 using Asp.Versioning.Builder;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.OData;
 using MyStash.CoreApi.Extensions;
+using CreateTransactionRequestV1 = MyStash.CoreApi.Features.Transactions.V1.CreateTransactionRequest;
+using CreateTransactionRequestV2 = MyStash.CoreApi.Features.Transactions.V1.CreateTransactionRequest;
+using TransactionODataModelV1 = MyStash.CoreApi.Features.Transactions.V1.TransactionODataModel;
+using TransactionODataModelV2 = MyStash.CoreApi.Features.Transactions.V1.TransactionODataModel;
+using TransactionResponseV1 = MyStash.CoreApi.Features.Transactions.V1.TransactionResponse;
+using TransactionResponseV2 = MyStash.CoreApi.Features.Transactions.V1.TransactionResponse;
 
 namespace MyStash.CoreApi.Features.Transactions;
 
@@ -29,7 +34,7 @@ internal static class TransactionEndpoints
                     !string.IsNullOrWhiteSpace(GetEmailAddress(context.User, (context.Resource as HttpContext)!.Audience))))
                 ;
 
-            group.MapODataMetadata("$metadata", TransactionODataModel.GetModel())
+            group.MapODataMetadata("$metadata", TransactionODataModelV1.GetModel())
                 .WithSummary("Get OData metadata")
                 .AllowAnonymous()
                 ;
@@ -54,11 +59,11 @@ internal static class TransactionEndpoints
             .WithODataResult()
             .WithSummary("Query transactions with OData")
             .WithDescription("Queries transactions from accounts linked to the authenticated user's email.")
-            .Produces<IQueryable<TransactionResponse>>(StatusCodes.Status200OK)
+            .Produces<IQueryable<TransactionResponseV1>>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status403Forbidden);
 
             group.MapGet("({id:int})", async Task<Results<
-                Ok<TransactionResponse>,
+                Ok<TransactionResponseV1>,
                 NotFound>> (
                 int id,
                 HttpContext httpContext,
@@ -76,7 +81,7 @@ internal static class TransactionEndpoints
             })
             .WithSummary("Get a transaction by ID")
             .WithDescription("Returns a transaction only if its account is linked to the authenticated user's email.")
-            .Produces<TransactionResponse>(StatusCodes.Status200OK)
+            .Produces<TransactionResponseV1>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status403Forbidden);
 
@@ -104,9 +109,9 @@ internal static class TransactionEndpoints
             .Produces(StatusCodes.Status403Forbidden);
 
             group.MapPost("", async Task<Results<
-                Created<TransactionResponse>,
+                Created<TransactionResponseV1>,
                 NotFound>> (
-                CreateTransactionRequest request,
+                CreateTransactionRequestV1 request,
                 HttpContext httpContext,
                 ITransactionService transactionService,
                 ClaimsPrincipal user,
@@ -124,7 +129,7 @@ internal static class TransactionEndpoints
             })
             .WithSummary("Create a transaction")
             .WithDescription("Creates a transaction for an active category and an account linked to the authenticated user's email.")
-            .Produces<TransactionResponse>(StatusCodes.Status201Created)
+            .Produces<TransactionResponseV1>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status403Forbidden);
@@ -141,7 +146,7 @@ internal static class TransactionEndpoints
                     !string.IsNullOrWhiteSpace(GetEmailAddress(context.User, (context.Resource as HttpContext)!.Audience))))
                 ;
 
-            group.MapODataMetadata("$metadata", TransactionODataModel.GetModel())
+            group.MapODataMetadata("$metadata", TransactionODataModelV2.GetModel())
                 .WithSummary("Get OData metadata");
 
             group.MapGet("Transactions", (
@@ -166,11 +171,11 @@ internal static class TransactionEndpoints
             .WithODataResult()
             .WithSummary("Query transactions with OData")
             .WithDescription("Queries transactions from accounts linked to the authenticated user's email.")
-            .Produces<IQueryable<TransactionResponse>>(StatusCodes.Status200OK)
+            .Produces<IQueryable<TransactionResponseV2>>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status403Forbidden);
 
             group.MapGet("({id:int})", async Task<Results<
-                Ok<TransactionResponse>,
+                Ok<TransactionResponseV2>,
                 NotFound>> (
                 int id,
                 HttpContext httpContext,
@@ -190,7 +195,7 @@ internal static class TransactionEndpoints
                 !string.IsNullOrWhiteSpace(GetEmailAddress(context.User, (context.Resource as HttpContext)!.Audience))))
             .WithSummary("Get a transaction by ID")
             .WithDescription("Returns a transaction only if its account is linked to the authenticated user's email.")
-            .Produces<TransactionResponse>(StatusCodes.Status200OK)
+            .Produces<TransactionResponseV2>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status403Forbidden);
 
@@ -221,9 +226,9 @@ internal static class TransactionEndpoints
             .Produces(StatusCodes.Status403Forbidden);
 
             group.MapPost("", async Task<Results<
-                Created<TransactionResponse>,
+                Created<TransactionResponseV2>,
                 NotFound>> (
-                CreateTransactionRequest request,
+                CreateTransactionRequestV2 request,
                 HttpContext httpContext,
                 ITransactionService transactionService,
                 ClaimsPrincipal user,
@@ -243,7 +248,7 @@ internal static class TransactionEndpoints
                 !string.IsNullOrWhiteSpace(GetEmailAddress(context.User, (context.Resource as HttpContext)!.Audience))))
             .WithSummary("Create a transaction")
             .WithDescription("Creates a transaction for an active category and an account linked to the authenticated user's email.")
-            .Produces<TransactionResponse>(StatusCodes.Status201Created)
+            .Produces<TransactionResponseV2>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status403Forbidden);

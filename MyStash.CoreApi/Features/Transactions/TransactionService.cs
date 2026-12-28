@@ -1,12 +1,17 @@
 using Microsoft.EntityFrameworkCore;
 using MyStash.CoreApi.Data;
 using MyStash.CoreApi.Features.Accounts;
+using CreateTransactionRequestV1 = MyStash.CoreApi.Features.Transactions.V1.CreateTransactionRequest;
+using CreateTransactionRequestV2 = MyStash.CoreApi.Features.Transactions.V1.CreateTransactionRequest;
+using TransactionResponseV1 = MyStash.CoreApi.Features.Transactions.V1.TransactionResponse;
+using TransactionResponseV2 = MyStash.CoreApi.Features.Transactions.V1.TransactionResponse;
+
 
 namespace MyStash.CoreApi.Features.Transactions;
 
 internal sealed class TransactionService(MyStashDbContext dbContext) : ITransactionService
 {
-    public IQueryable<TransactionResponse> GetAll(
+    public IQueryable<TransactionResponseV2> GetAll(
         string emailAddress,
         CancellationToken cancellationToken)
     {
@@ -16,7 +21,7 @@ internal sealed class TransactionService(MyStashDbContext dbContext) : ITransact
             from transaction in GetAccessibleTransactions(emailAddress).AsNoTracking()
             join category in dbContext.Set<Category>() on transaction.CategoryId equals category.Id
             join categoryType in dbContext.Set<CategoryType>() on category.CategoryTypeId equals categoryType.Id
-            select new TransactionResponse
+            select new TransactionResponseV2
             {
                 Id = transaction.Id,
                 Date = transaction.Date,
@@ -29,7 +34,7 @@ internal sealed class TransactionService(MyStashDbContext dbContext) : ITransact
             };
     }
 
-    public Task<TransactionResponse?> GetByIdAsync(
+    public Task<TransactionResponseV2?> GetByIdAsync(
         int id,
         string emailAddress,
         CancellationToken cancellationToken)
@@ -38,8 +43,8 @@ internal sealed class TransactionService(MyStashDbContext dbContext) : ITransact
             .SingleOrDefaultAsync(transaction => transaction.Id == id, cancellationToken);
     }
 
-    public async Task<TransactionResponse?> CreateAsync(
-        CreateTransactionRequest request,
+    public async Task<TransactionResponseV1?> CreateAsync(
+        CreateTransactionRequestV1 request,
         string emailAddress,
         CancellationToken cancellationToken)
     {

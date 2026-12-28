@@ -1,7 +1,7 @@
 using Microsoft.OData.Edm;
 using Microsoft.OData.ModelBuilder;
 
-namespace MyStash.CoreApi.Features.Transactions;
+namespace MyStash.CoreApi.Features.Transactions.V1;
 
 internal static class TransactionODataModel
 {
