@@ -31,7 +31,7 @@ internal static class TransactionEndpoints
                 .MapGroup("/api/core/odata/Transactions")
                 .HasApiVersion(1.0)                
                 .RequireAuthorization(policy => policy.RequireAssertion(context =>
-                    !string.IsNullOrWhiteSpace(GetEmailAddress(context.User, (context.Resource as HttpContext)!.Audience))))
+                    !string.IsNullOrWhiteSpace(context.User.GetEmailAddress((context.Resource as HttpContext)!.Audience))))
                 ;
 
             group.MapODataMetadata("$metadata", TransactionODataModelV1.GetModel())
@@ -46,7 +46,7 @@ internal static class TransactionEndpoints
                 CancellationToken cancellationToken) =>
             {
                 var v2Transactions = transactionService.GetAll(
-                    GetEmailAddress(user, httpContext.Audience)!,
+                    user.GetEmailAddress(httpContext.Audience)!,
                     cancellationToken);
 
                 return v2Transactions.Select(transaction => new TransactionResponseV1
@@ -85,7 +85,7 @@ internal static class TransactionEndpoints
             {
                 var v2Transaction = await transactionService.GetByIdAsync(
                     id,
-                    GetEmailAddress(user, httpContext.Audience)!,
+                    user.GetEmailAddress(httpContext.Audience)!,
                     cancellationToken);
                 return v2Transaction is null
                     ? TypedResults.NotFound()
@@ -108,7 +108,7 @@ internal static class TransactionEndpoints
             {
                 var deleted = await transactionService.DeleteAsync(
                     id,
-                    GetEmailAddress(user, httpContext.Audience)!,
+                    user.GetEmailAddress(httpContext.Audience)!,
                     cancellationToken);
                 return deleted
                     ? TypedResults.NoContent()
@@ -139,7 +139,7 @@ internal static class TransactionEndpoints
                 };
                 var v2Transaction = await transactionService.CreateAsync(
                     v2Request,
-                    GetEmailAddress(user, httpContext.Audience)!,
+                    user.GetEmailAddress(httpContext.Audience)!,
                     cancellationToken);
                 return v2Transaction is null
                     ? TypedResults.NotFound()
@@ -163,7 +163,7 @@ internal static class TransactionEndpoints
                 .MapGroup("/api/core/odata/Transactions")
                 .HasApiVersion(2.0)                
                 .RequireAuthorization(policy => policy.RequireAssertion(context =>
-                    !string.IsNullOrWhiteSpace(GetEmailAddress(context.User, (context.Resource as HttpContext)!.Audience))))
+                    !string.IsNullOrWhiteSpace(context.User.GetEmailAddress((context.Resource as HttpContext)!.Audience))))
                 ;
 
             group.MapODataMetadata("$metadata", TransactionODataModelV2.GetModel())
@@ -176,11 +176,11 @@ internal static class TransactionEndpoints
                 CancellationToken cancellationToken) =>
             {
                 return transactionService.GetAll(
-                    GetEmailAddress(user, httpContext.Audience)!,
+                    user.GetEmailAddress(httpContext.Audience)!,
                     cancellationToken);
             })
             .RequireAuthorization(policy => policy.RequireAssertion(context =>
-                !string.IsNullOrWhiteSpace(GetEmailAddress(context.User, (context.Resource as HttpContext)!.Audience))))
+                !string.IsNullOrWhiteSpace(context.User.GetEmailAddress((context.Resource as HttpContext)!.Audience))))
             .AddODataQueryEndpointFilter(_ => { }, _ => { })
             .WithODataOptions(options => options
                 .Select()
@@ -205,14 +205,14 @@ internal static class TransactionEndpoints
             {
                 var transaction = await transactionService.GetByIdAsync(
                     id,
-                    GetEmailAddress(user, httpContext.Audience)!,
+                    user.GetEmailAddress(httpContext.Audience)!,
                     cancellationToken);
                 return transaction is null
                     ? TypedResults.NotFound()
                     : TypedResults.Ok(transaction);
             })
             .RequireAuthorization(policy => policy.RequireAssertion(context =>
-                !string.IsNullOrWhiteSpace(GetEmailAddress(context.User, (context.Resource as HttpContext)!.Audience))))
+                !string.IsNullOrWhiteSpace(context.User.GetEmailAddress((context.Resource as HttpContext)!.Audience))))
             .WithSummary("Get a transaction by ID")
             .WithDescription("Returns a transaction only if its account is linked to the authenticated user's email.")
             .Produces<TransactionResponseV2>(StatusCodes.Status200OK)
@@ -230,14 +230,14 @@ internal static class TransactionEndpoints
             {
                 var deleted = await transactionService.DeleteAsync(
                     id,
-                    GetEmailAddress(user, httpContext.Audience)!,
+                    user.GetEmailAddress(httpContext.Audience)!,
                     cancellationToken);
                 return deleted
                     ? TypedResults.NoContent()
                     : TypedResults.NotFound();
             })
             .RequireAuthorization(policy => policy.RequireAssertion(context =>
-                !string.IsNullOrWhiteSpace(GetEmailAddress(context.User, (context.Resource as HttpContext)!.Audience))))
+                !string.IsNullOrWhiteSpace(context.User.GetEmailAddress((context.Resource as HttpContext)!.Audience))))
             .HasApiVersion(2.0)
             .WithSummary("Delete a transaction")
             .WithDescription("Deletes a transaction only if its account is linked to the authenticated user's email.")
@@ -256,7 +256,7 @@ internal static class TransactionEndpoints
             {
                 var transaction = await transactionService.CreateAsync(
                     request,
-                    GetEmailAddress(user, httpContext.Audience)!,
+                    user.GetEmailAddress(httpContext.Audience)!,
                     cancellationToken);
                 return transaction is null
                     ? TypedResults.NotFound()
@@ -265,7 +265,7 @@ internal static class TransactionEndpoints
                         transaction);
             })
             .RequireAuthorization(policy => policy.RequireAssertion(context =>
-                !string.IsNullOrWhiteSpace(GetEmailAddress(context.User, (context.Resource as HttpContext)!.Audience))))
+                !string.IsNullOrWhiteSpace(context.User.GetEmailAddress((context.Resource as HttpContext)!.Audience))))
             .WithSummary("Create a transaction")
             .WithDescription("Creates a transaction for an active category and an account linked to the authenticated user's email.")
             .Produces<TransactionResponseV2>(StatusCodes.Status201Created)
@@ -275,13 +275,5 @@ internal static class TransactionEndpoints
 
             return app;
         }
-    }
-
-    private static string? GetEmailAddress(ClaimsPrincipal user, string audience)
-    {
-        var claimTypesEmail = user.FindFirst(ClaimTypes.Email)?.Value;
-        return string.IsNullOrWhiteSpace(claimTypesEmail)
-            ? user.FindFirst($"{audience}claims/email")?.Value
-            : claimTypesEmail;
     }
 }

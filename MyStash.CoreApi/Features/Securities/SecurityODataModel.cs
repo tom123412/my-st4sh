@@ -1,14 +1,14 @@
 using Microsoft.OData.Edm;
 using Microsoft.OData.ModelBuilder;
 
-namespace MyStash.CoreApi.Features.Funds;
+namespace MyStash.CoreApi.Features.Securities;
 
-internal static class FundODataModel
+internal static class SecurityODataModel
 {
     public static IEdmModel GetModel()
     {
         var builder = new ODataConventionModelBuilder();
-        builder.EntitySet<FundResponse>("Funds");
+        builder.EntitySet<SecurityResponse>("Securities");
         return builder.GetEdmModel();
     }
 }

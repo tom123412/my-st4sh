@@ -23,7 +23,7 @@ internal static class AccountEndpoints
                 .MapGroup("/api/core/odata/Accounts")
                 .HasApiVersion(1.0)                
                 .RequireAuthorization(policy => policy.RequireAssertion(context =>
-                    !string.IsNullOrWhiteSpace(GetEmailAddress(context.User, (context.Resource as HttpContext)!.Audience))))
+                    !string.IsNullOrWhiteSpace(context.User.GetEmailAddress((context.Resource as HttpContext)!.Audience))))
                 ;
 
             group.MapODataMetadata("$metadata", AccountODataModel.GetModel())
@@ -36,7 +36,7 @@ internal static class AccountEndpoints
                 IAccountService accountService,
                 ClaimsPrincipal user) =>
             {
-                return accountService.GetAll(GetEmailAddress(user, httpContext.Audience)!);
+                return accountService.GetAll(user.GetEmailAddress(httpContext.Audience)!);
             })
             .AddODataQueryEndpointFilter(_ => { }, _ => { })
             .WithODataOptions(options => options
@@ -55,13 +55,5 @@ internal static class AccountEndpoints
 
             return app;
         }
-    }
-
-    private static string? GetEmailAddress(ClaimsPrincipal user, string audience)
-    {
-        var claimTypesEmail = user.FindFirst(ClaimTypes.Email)?.Value;
-        return string.IsNullOrWhiteSpace(claimTypesEmail)
-            ? user.FindFirst($"{audience}claims/email")?.Value
-            : claimTypesEmail;
     }
 }
